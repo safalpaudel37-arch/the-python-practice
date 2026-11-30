@@ -13,6 +13,9 @@ import { debounce, normalizeOutput } from "@/lib/utils";
 import { reportAttempt } from "@/lib/report-attempt";
 import type { SolveReward } from "@/lib/tracking";
 import { parseSqlQuestion } from "@/lib/sql/parse";
+import { splitPrompt } from "@/lib/questions";
+import { matchesBlankTemplate, passesJsCodeGuard } from "@/lib/code-guards";
+import { JS_SETUP_CODE, JS_TEST_HARNESSES } from "@/lib/js-test-harnesses";
 import type { Question } from "@/lib/types";
 import type { EditorPanelHandle } from "@/components/EditorPanel";
 
@@ -103,6 +106,12 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
   const [hasRun, setHasRun] = useState(false);
   const [userPrediction, setUserPrediction] = useState('');
 
+  const isPredictionType =
+    question?.type === 'output_prediction' || question?.type === 'what_is_the_result';
+  const canSubmitPrediction = userPrediction.trim().length > 0;
+  const effectiveStatus: Status = isPredictionType ? 'idle' : status;
+  const effectiveBridgeReady = isPredictionType ? true : bridgeReady;
+
   const editorRef = useRef<EditorPanelHandle>(null);
   const bridgeRef = useRef<WorkerBridge | null>(null);
   const pendingOutputRef = useRef<string>('');
@@ -149,11 +158,11 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
   }, [question?.id]);
 
   useEffect(() => {
+    // Prediction questions do not execute code, and SQL code questions are handled by SqlCompiler.
+    if (isPredictionType || language === 'sql') return;
+
     setBridgeReady(false);
     setStatus("loading");
-
-    // SQL questions are handled by SqlCompiler (main-thread PGlite) — no worker needed
-    if (language === 'sql') return;
 
     if (language === 'python' && typeof SharedArrayBuffer === "undefined") {
       setOutput([mkLine(
@@ -221,7 +230,7 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
     bridgeRef.current = bridge;
     return () => bridge.terminate();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workerKey]);
+  }, [workerKey, isPredictionType]);
 
   const handleRun = useCallback(() => {
     if (!bridgeRef.current) return;
@@ -235,7 +244,11 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
 
     const q = currentQuestionRef.current;
     const setupCode =
-      q?.language === 'sql' ? parseSqlQuestion(q.question).setupSql : undefined;
+      q?.language === 'sql'
+        ? parseSqlQuestion(q.question).setupSql
+        : q?.language === 'javascript'
+          ? JS_SETUP_CODE[q.id]
+          : undefined;
     bridgeRef.current.run(code, setupCode || undefined);
   }, [code]);
 
@@ -243,41 +256,61 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
     const q = currentQuestionRef.current;
     if (!onAttemptRef.current) return;
 
-    // Client-side check for SQL and JS — run the reference answer and compare its
-    // output (no pre-computed expected_output). Covers write_the_code,
-    // fill_in_the_blank, and spot_the_bug — all graded by running the user's code.
-    if (q && CLIENT_CHECK_TYPES.has(q.type) && (q.language === 'sql' || q.language === 'javascript')) {
-      const setupCode = q.language === 'sql' ? parseSqlQuestion(q.question).setupSql : undefined;
-      bridgeRef.current?.checkAnswer(codeRef.current, q.answer, setupCode || undefined).then(async (correct) => {
-        const reward = await reportAttempt(q.id, q.language, correct);
-        onAttemptRef.current?.(correct, correct ? undefined : {
-          userCode: codeRef.current,
-          userAnswer: lastStdoutRef.current,
-        }, reward);
-      });
+    const qIsPrediction =
+      q?.type === 'output_prediction' || q?.type === 'what_is_the_result';
+
+    // Client-side check for JS run-graded questions — run the reference answer (and any
+    // per-question test harness) and compare output + error status.
+    if (q && !qIsPrediction && CLIENT_CHECK_TYPES.has(q.type) && q.language === 'javascript') {
+      const blankOk =
+        q.type !== 'fill_in_the_blank' ||
+        matchesBlankTemplate(codeRef.current, splitPrompt(q).code);
+      const guardOk = passesJsCodeGuard(codeRef.current, q.question, q.answer);
+      if (!blankOk || !guardOk) {
+        reportAttempt(q.id, q.language, false).then((reward) => {
+          onAttemptRef.current?.(false, {
+            userCode: codeRef.current,
+            userAnswer: lastStdoutRef.current,
+          }, reward);
+        });
+        return;
+      }
+
+      bridgeRef.current
+        ?.checkAnswer(codeRef.current, q.answer, JS_SETUP_CODE[q.id], JS_TEST_HARNESSES[q.id])
+        .then(async (correct) => {
+          const reward = await reportAttempt(q.id, q.language, correct);
+          onAttemptRef.current?.(correct, correct ? undefined : {
+            userCode: codeRef.current,
+            userAnswer: lastStdoutRef.current,
+          }, reward);
+        });
       return;
     }
 
     if (q && AUTO_CHECK_TYPES.has(q.type)) {
       // Python write_the_code / fill_in_the_blank / spot_the_bug are graded by
-      // stdout; prediction types by the typed answer.
-      const userAnswer =
-        q.type === 'output_prediction' || q.type === 'what_is_the_result'
-          ? userPredictionRef.current.trim()
-          : normalizeOutput(lastStdoutRef.current);
+      // stdout; prediction types (across Python, JS, SQL) by the typed answer.
+      const userAnswer = qIsPrediction
+        ? userPredictionRef.current.trim()
+        : normalizeOutput(lastStdoutRef.current);
 
       fetch('/api/check-answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ questionId: q.id, userAnswer, language: q.language }),
+        body: JSON.stringify({
+          questionId: q.id,
+          userAnswer,
+          userCode: qIsPrediction ? undefined : codeRef.current,
+          language: q.language,
+        }),
         signal: AbortSignal.timeout(5000),
       })
         .then((r) => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
         .then((data: { correct?: boolean; reward?: SolveReward | null }) => {
           const passed = data.correct === true;
-          const isPrediction = q.type === 'output_prediction' || q.type === 'what_is_the_result';
           onAttemptRef.current?.(passed, passed ? undefined : {
-            userCode: isPrediction ? '' : codeRef.current,
+            userCode: qIsPrediction ? '' : codeRef.current,
             userAnswer,
           }, data.reward ?? null);
         })
@@ -288,8 +321,8 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
             ...prev,
             mkLine(
               isTimeout
-                ? '⚠ Submit timed out. Check your connection and try again.'
-                : '⚠ Could not verify answer. Check your connection and try again.',
+                ? 'Submit timed out. Check your connection and try again.'
+                : 'Could not verify answer. Check your connection and try again.',
               'error'
             ),
           ]);
@@ -299,19 +332,27 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
     }
   }, []);
 
+  const handleReset = useCallback(() => {
+    editorRef.current?.reset();
+  }, []);
+
   useImperativeHandle(ref, () => ({
     run: handleRun,
     submit: handleSubmit,
-    reset: () => editorRef.current?.reset(),
+    reset: handleReset,
     focusEditor: () => editorRef.current?.focus(),
-    getStatus: () => status,
-    isReady: () => bridgeReady,
+    getStatus: () => effectiveStatus,
+    isReady: () => effectiveBridgeReady,
   }));
 
   // Report status changes to parent (for mobile buttons state)
   useEffect(() => {
-    onStatusChange?.(status, bridgeReady, hasRun);
-  }, [status, bridgeReady, hasRun, onStatusChange]);
+    onStatusChange?.(
+      effectiveStatus,
+      effectiveBridgeReady,
+      isPredictionType ? canSubmitPrediction : hasRun,
+    );
+  }, [effectiveStatus, effectiveBridgeReady, hasRun, isPredictionType, canSubmitPrediction, onStatusChange]);
 
   const handleInputSubmit = useCallback((value: string) => {
     setInputPrompt(null);
@@ -323,18 +364,15 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
 
   const handleCodeChange = useCallback((value: string) => {
     setCode(value);
+    setHasRun(false);
+    lastStdoutRef.current = '';
     if (question?.id) {
       debouncedSave.current(question.id, value);
     }
   }, [question?.id]);
 
-  const isPredictionType =
-    question?.type === 'output_prediction' || question?.type === 'what_is_the_result';
-
-  const canSubmitPrediction = userPrediction.trim().length > 0;
-
-  // SQL questions are fully handled by SqlCompiler (hooks above still run harmlessly)
-  if (language === 'sql') {
+  // Run-graded SQL questions are handled by SqlCompiler; prediction SQL questions use OutputPredictionPanel below.
+  if (language === 'sql' && !isPredictionType) {
     return (
       <SqlCompiler
         ref={ref}
@@ -350,15 +388,16 @@ const Compiler = forwardRef<CompilerHandle, CompilerProps>(function Compiler(
   return (
     <div className="flex flex-col h-full">
       <CompilerToolbar
-        status={status}
-        bridgeReady={bridgeReady}
+        status={effectiveStatus}
+        bridgeReady={effectiveBridgeReady}
         onRun={handleRun}
         onSubmit={handleSubmit}
+        onReset={handleReset}
         hideRun={isPredictionType}
         canSubmit={
           isPredictionType
             ? canSubmitPrediction
-            : hasRun && bridgeReady && status === 'idle'
+            : hasRun && effectiveBridgeReady && effectiveStatus === 'idle'
         }
         hintProps={hintProps}
         language={language}

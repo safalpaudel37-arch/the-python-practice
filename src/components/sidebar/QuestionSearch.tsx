@@ -9,15 +9,15 @@ interface Props {
 
 export default function QuestionSearch({ value, onChange }: Props) {
   return (
-    <div className="px-3 pt-2.5">
-      <label className="flex items-center gap-2 rounded-[10px] border-[1.5px] border-line-2 bg-surface px-2.5 py-[7px] focus-within:border-copper focus-within:shadow-[0_0_0_3px_var(--copper-050)]">
-        <Search className="size-3.5 shrink-0 text-ink-3" />
+    <div className="px-3 pt-3">
+      <label className="flex h-8 items-center gap-2 rounded-lg border border-line-2 bg-background px-2.5 transition-colors duration-150 focus-within:border-copper">
+        <Search className="size-3.5 shrink-0 text-ink-3" strokeWidth={1.5} />
         <input
           type="search"
-          placeholder="Search questions…"
+          placeholder="Search"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-transparent text-[12.5px] outline-none placeholder:text-ink-3"
+          className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
         />
       </label>
     </div>

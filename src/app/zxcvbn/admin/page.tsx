@@ -167,10 +167,10 @@ export default async function AdminDashboard() {
     <div className="pp-screen mx-auto max-w-[1000px]">
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="font-heading text-[24px] font-bold tracking-[-0.01em]">Analytics</h1>
-          <p className="text-[13.5px] text-ink-2">Users, engagement & where learners get stuck</p>
+          <h1 className="text-2xl font-medium tracking-[-0.015em] text-ink">Analytics</h1>
+          <p className="mt-1 text-sm text-ink-2">Users, engagement, and where learners get stuck</p>
         </div>
-        <span className="font-mono text-[11px] text-ink-3">last 14 days</span>
+        <span className="font-mono text-xs text-ink-3">Last 14 days</span>
       </div>
 
       {/* KPI cards */}
@@ -196,19 +196,19 @@ export default async function AdminDashboard() {
 
       {/* Difficulty + signups */}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
-          <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <p className="text-xs font-medium text-ink-3">
             Solve rate by difficulty
           </p>
           <div className="mt-4 flex h-[110px] items-end justify-around gap-3">
             {tierRates.map(({ tier, rate, hasData }) => (
               <div key={tier} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="font-mono text-[11px] font-semibold">
+                <span className="font-mono text-[11px] font-medium tabular-nums text-ink-2">
                   {hasData ? `${rate}%` : '—'}
                 </span>
                 <div
-                  className={`w-full origin-bottom rounded-t-md animate-[pp-bar_.9s_ease_both] ${
-                    tier === 'expert' ? 'bg-copper' : 'bg-blue'
+                  className={`w-full origin-bottom rounded-t-md animate-[pp-bar_.6s_cubic-bezier(0.22,1,0.36,1)_both] ${
+                    tier === 'expert' ? 'bg-copper' : 'bg-ink-2/40'
                   }`}
                   style={{ height: Math.max(6, rate * 0.8) }}
                 />
@@ -223,31 +223,30 @@ export default async function AdminDashboard() {
         <BarChart title="New signups per day" series={signupSeries} labels={dayKeys} />
       </div>
 
-      {/* Users getting stuck — headline diagnostic */}
-      <div className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+      {/* Users getting stuck */}
+      <div className="mt-4 rounded-xl border border-line bg-surface p-5">
         <div className="flex items-center justify-between">
-          <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
-            Where learners get stuck — {STUCK_ATTEMPTS}+ tries, never solved
+          <p className="text-xs font-medium text-ink-3">
+            Where learners get stuck ({STUCK_ATTEMPTS}+ tries, unsolved)
           </p>
-          <span className="rounded-full bg-copper-050 px-2 py-0.5 font-mono text-[10px] font-semibold text-copper">
+          <span className="rounded-md bg-copper-050 px-2 py-0.5 font-mono text-xs tabular-nums text-copper">
             {stuckUsers} stuck
           </span>
         </div>
         {stuckQuestions.length === 0 ? (
           <p className="mt-4 text-[13px] text-ink-3">
-            No one is stuck yet — a question lands here once a learner retries it {STUCK_ATTEMPTS}+
-            times without solving.
+            No stuck learners yet — questions appear after {STUCK_ATTEMPTS}+ unsolved attempts.
           </p>
         ) : (
           <div className="mt-3 divide-y divide-line">
             {stuckQuestions.map((q) => (
               <div key={q.id} className="flex items-center gap-3 py-2.5">
-                <span className="font-mono text-[12px] font-semibold text-blue">{q.id}</span>
-                <span className="min-w-0 flex-1 truncate text-[13.5px]">
+                <span className="font-mono text-xs font-medium tabular-nums text-copper">{q.id}</span>
+                <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">
                   {tierMap.get(q.id)?.text ?? '(question not found)'}
                 </span>
-                <span className="font-mono text-[12px] text-ink-3">{fmt(q.retries)} retries</span>
-                <span className="shrink-0 rounded-full bg-copper-050 px-2 py-0.5 font-mono text-[12px] font-bold text-copper">
+                <span className="font-mono text-xs tabular-nums text-ink-3">{fmt(q.retries)} retries</span>
+                <span className="shrink-0 rounded-md bg-copper-050 px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-copper">
                   {q.users} {q.users === 1 ? 'learner' : 'learners'}
                 </span>
               </div>
@@ -257,30 +256,30 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Hardest questions */}
-      <div className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+      <div className="mt-4 rounded-xl border border-line bg-surface p-5">
         <div className="flex items-center justify-between">
-          <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
-            Lowest solve rate — may be too hard / broken
+          <p className="text-xs font-medium text-ink-3">
+            Lowest solve rate
           </p>
-          <span className="rounded-full bg-copper-050 px-2 py-0.5 font-mono text-[10px] font-semibold text-copper">
-            ⚑ review
+          <span className="font-mono text-xs text-ink-3">
+            Review
           </span>
         </div>
         {hardest.length === 0 ? (
           <p className="mt-4 text-[13px] text-ink-3">
-            Not enough data yet — questions appear here once they have 5+ attempts.
+            Not enough data yet — questions appear once they have 5+ attempts.
           </p>
         ) : (
           <div className="mt-3 divide-y divide-line">
             {hardest.map((q) => (
               <div key={q.id} className="flex items-center gap-3 py-2.5">
-                <span className="font-mono text-[12px] font-semibold text-blue">{q.id}</span>
-                <span className="min-w-0 flex-1 truncate text-[13.5px]">
+                <span className="font-mono text-xs font-medium tabular-nums text-copper">{q.id}</span>
+                <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">
                   {tierMap.get(q.id)?.text ?? '(question not found)'}
                 </span>
-                <span className="font-mono text-[12px] text-ink-3">{fmt(q.attempts)} tries</span>
+                <span className="font-mono text-xs tabular-nums text-ink-3">{fmt(q.attempts)} tries</span>
                 <span
-                  className={`font-mono text-[13px] font-bold ${q.rate <= 15 ? 'text-red' : 'text-copper'}`}
+                  className={`font-mono text-[13px] font-medium tabular-nums ${q.rate <= 15 ? 'text-red' : 'text-copper'}`}
                 >
                   {q.rate}%
                 </span>
@@ -308,17 +307,17 @@ function Kpi({
 }) {
   return (
     <div
-      className={`rounded-2xl border p-4 shadow-[var(--shadow-sm)] ${
+      className={`rounded-xl border p-4 ${
         accent
-          ? 'border-copper bg-copper-050 text-copper'
+          ? 'border-copper/40 bg-copper-050 text-copper'
           : alert
-            ? 'border-copper bg-surface text-copper'
+            ? 'border-copper/40 bg-surface text-copper'
             : 'border-line bg-surface'
       }`}
     >
-      <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">{label}</p>
-      <p className="mt-1 font-mono text-[26px] font-bold tracking-[-0.02em]">{value}</p>
-      {sub ? <p className="mt-0.5 font-mono text-[10.5px] text-ink-3">{sub}</p> : null}
+      <p className="text-xs text-ink-3">{label}</p>
+      <p className="mt-1 font-mono text-2xl font-medium tabular-nums">{value}</p>
+      {sub ? <p className="mt-0.5 font-mono text-[11px] tabular-nums text-ink-3">{sub}</p> : null}
     </div>
   )
 }
@@ -326,7 +325,7 @@ function Kpi({
 function LineChart({
   title,
   series,
-  stroke = 'var(--blue)',
+  stroke = 'var(--ink-2)',
   empty,
 }: {
   title: string
@@ -346,25 +345,25 @@ function LineChart({
   const peak = Math.max(...series)
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <div className="flex items-baseline justify-between">
-        <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">{title}</p>
-        <span className="font-mono text-[11px] text-ink-3">peak {peak}</span>
+        <p className="text-xs font-medium text-ink-3">{title}</p>
+        <span className="font-mono text-[11px] tabular-nums text-ink-3">peak {peak}</span>
       </div>
       {empty ? (
         <p className="mt-8 text-center text-[13px] text-ink-3">No data yet</p>
       ) : (
         <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full">
-          <polygon points={area} fill={stroke} opacity="0.12" />
+          <polygon points={area} fill={stroke} opacity="0.1" />
           <polyline
             points={polyline}
             fill="none"
             stroke={stroke}
-            strokeWidth="2.5"
+            strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="4.5" fill="var(--copper)" />
+          <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="4" fill="var(--copper)" />
         </svg>
       )}
     </div>
@@ -383,20 +382,20 @@ function BarChart({
   const max = Math.max(1, ...series)
   const total = series.reduce((a, b) => a + b, 0)
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <div className="flex items-baseline justify-between">
-        <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">{title}</p>
-        <span className="font-mono text-[11px] text-ink-3">{total} total</span>
+        <p className="text-xs font-medium text-ink-3">{title}</p>
+        <span className="font-mono text-[11px] tabular-nums text-ink-3">{total} total</span>
       </div>
       {total === 0 ? (
         <p className="mt-8 text-center text-[13px] text-ink-3">No signups yet</p>
       ) : (
-        <div className="mt-4 flex h-[110px] items-end gap-[3px]">
+        <div className="mt-4 flex h-[110px] items-end gap-1">
           {series.map((v, i) => (
             <div
               key={labels[i]}
               title={`${labels[i]}: ${v}`}
-              className="flex-1 origin-bottom rounded-t-sm bg-blue animate-[pp-bar_.9s_ease_both]"
+              className="flex-1 origin-bottom rounded-t-sm bg-ink-2/40 animate-[pp-bar_.6s_cubic-bezier(0.22,1,0.36,1)_both]"
               style={{ height: Math.max(3, (v / max) * 100) }}
             />
           ))}

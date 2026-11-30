@@ -99,7 +99,12 @@ export class WorkerBridge {
     }
   }
 
-  checkAnswer(code: string, referenceCode: string, setupCode?: string): Promise<boolean> {
+  checkAnswer(
+    code: string,
+    referenceCode: string,
+    setupCode?: string,
+    testCode?: string,
+  ): Promise<boolean> {
     return new Promise((resolve) => {
       if (!this.worker) { resolve(false); return; }
       const handler = (e: MessageEvent) => {
@@ -115,7 +120,7 @@ export class WorkerBridge {
         this.worker?.removeEventListener('message', handler);
         resolve(false);
       }, TIMEOUT_MS);
-      this.worker.postMessage({ type: 'check', code, referenceCode, setupCode });
+      this.worker.postMessage({ type: 'check', code, referenceCode, setupCode, testCode });
     });
   }
 

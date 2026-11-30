@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { AVAILABLE_TABLES } from './seedData';
 import { SqlResultTable } from './SqlResultTable';
 import type { SqlExecutionResult } from './usePglite';
@@ -38,32 +39,30 @@ export function SqlSchemaPanel({ runQuery, ready, refreshKey = 0 }: Props) {
   }, [ready, refreshKey]);
 
   return (
-    <div className="text-xs font-mono">
-      <p className="text-muted-foreground uppercase tracking-wider mb-2 text-[10px]">
-        Available Tables {loading && <span className="normal-case italic">— refreshing…</span>}
-      </p>
-      <div className="flex flex-col gap-2">
+    <div className="font-mono text-xs">
+      {loading && (
+        <p className="mb-2 font-sans text-xs text-ink-3">Refreshing tables</p>
+      )}
+      <div className="flex flex-col gap-1.5">
         {AVAILABLE_TABLES.map((table) => {
           const data = tableData[table.name];
           return (
             <details key={table.name} className="group">
-              <summary
-                className="cursor-pointer hover:text-foreground transition-colors py-0.5 list-none flex items-center gap-1 select-none"
-                style={{ color: 'var(--sky-aqua)' }}
-              >
-                <span className="text-muted-foreground group-open:rotate-90 transition-transform inline-block">
-                  ▶
-                </span>
-                {table.name}
+              <summary className="flex cursor-pointer select-none list-none items-center gap-1.5 py-0.5 text-ink transition-colors duration-150 hover:text-copper">
+                <ChevronRight
+                  className="size-3.5 shrink-0 text-ink-3 transition-transform duration-150 group-open:rotate-90"
+                  strokeWidth={1.5}
+                />
+                <span>{table.name}</span>
                 {data != null && (
-                  <span className="text-muted-foreground ml-1">({data.rows.length} rows)</span>
+                  <span className="tabular-nums text-ink-3">({data.rows.length} rows)</span>
                 )}
               </summary>
 
-              <div className="mt-1 ml-1">
+              <div className="mt-1.5 pl-1">
                 {data == null ? (
-                  <p className="text-muted-foreground italic px-1">
-                    {loading ? 'Loading…' : 'No data'}
+                  <p className="px-1 font-sans text-xs text-ink-3">
+                    {loading ? 'Loading' : 'No data'}
                   </p>
                 ) : (
                   <SqlResultTable results={[data]} />

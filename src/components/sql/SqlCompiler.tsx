@@ -9,6 +9,8 @@ import { SqlErrorDisplay } from './SqlErrorDisplay';
 import { SqlSchemaPanel } from './SqlSchemaPanel';
 import { usePglite } from './usePglite';
 import { parseSqlQuestion } from '@/lib/sql/parse';
+import { splitPrompt } from '@/lib/questions';
+import { matchesBlankTemplate } from '@/lib/code-guards';
 import { SQL_STARTER_CODE } from '@/lib/config';
 import { setSavedCode } from '@/lib/storage';
 import { debounce } from '@/lib/utils';
@@ -109,37 +111,36 @@ const SqlCompiler = forwardRef<CompilerHandle, Props>(function SqlCompiler(
     const q = questionRef.current;
     if (!onAttemptRef.current || !q) return;
 
-    // write_the_code, fill_in_the_blank, and spot_the_bug are all graded by running
-    // the user's SQL and the reference answer against the setup, then comparing.
-    if (q.type === 'write_the_code' || q.type === 'fill_in_the_blank' || q.type === 'spot_the_bug') {
-      const { setupSql } = parseSqlQuestion(q.question);
-      try {
-        const correct = await checkAnswer(codeRef.current, q.answer, setupSql || undefined);
-        const reward = await reportAttempt(q.id, 'sql', correct);
-        onAttemptRef.current(correct, correct ? undefined : {
-          userCode: codeRef.current,
-          userAnswer: '',
-        }, reward);
-      } catch (err) {
-        console.error('[SqlCompiler] checkAnswer failed:', err);
-        onAttemptRef.current(false, { userCode: codeRef.current, userAnswer: '' });
+    if (q.type === 'fill_in_the_blank') {
+      const { code: template } = splitPrompt(q);
+      if (!matchesBlankTemplate(codeRef.current, template)) {
+        const reward = await reportAttempt(q.id, 'sql', false);
+        onAttemptRef.current(false, { userCode: codeRef.current, userAnswer: '' }, reward);
+        return;
       }
-      return;
     }
 
-    // Prediction types (output_prediction / what_is_the_result) with a stored expected output
-    fetch('/api/check-answer', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ questionId: q.id, userAnswer: '', language: 'sql' }),
-      signal: AbortSignal.timeout(5000),
-    })
-      .then((r) => r.ok ? r.json() : { correct: false })
-      .then((data: { correct?: boolean }) => {
-        const passed = data.correct ?? false;
-        onAttemptRef.current?.(passed, passed ? undefined : { userCode: codeRef.current, userAnswer: '' });
-      })
-      .catch(() => onAttemptRef.current?.(false, { userCode: codeRef.current, userAnswer: '' }));
+    // write_the_code, fill_in_the_blank, and spot_the_bug are all graded by running
+    // the user's SQL and the reference answer against the setup, then comparing.
+    const { setupSql } = parseSqlQuestion(q.question);
+    try {
+      const correct = await checkAnswer(
+        codeRef.current,
+        q.answer,
+        setupSql || undefined,
+        q.alternative_answer,
+        q.id,
+      );
+      const reward = await reportAttempt(q.id, 'sql', correct);
+      onAttemptRef.current(
+        correct,
+        correct ? undefined : { userCode: codeRef.current, userAnswer: '' },
+        reward,
+      );
+    } catch (err) {
+      console.error('[SqlCompiler] checkAnswer failed:', err);
+      onAttemptRef.current(false, { userCode: codeRef.current, userAnswer: '' });
+    }
   }, [checkAnswer]);
 
   const handleReset = useCallback(async () => {
@@ -159,6 +160,7 @@ const SqlCompiler = forwardRef<CompilerHandle, Props>(function SqlCompiler(
 
   const handleCodeChange = useCallback((value: string) => {
     setCode(value);
+    setHasRun(false);
     if (question?.id) {
       debouncedSave.current(question.id, value);
     }
@@ -182,6 +184,7 @@ const SqlCompiler = forwardRef<CompilerHandle, Props>(function SqlCompiler(
         bridgeReady={ready}
         onRun={handleRun}
         onSubmit={handleSubmit}
+        onReset={handleReset}
         canSubmit={canSubmit}
         hintProps={hintProps}
         language="sql"
@@ -202,15 +205,15 @@ const SqlCompiler = forwardRef<CompilerHandle, Props>(function SqlCompiler(
         right={
           <>
             {/* Query output */}
-            <div className="flex-1 overflow-auto p-4 bg-background font-mono text-sm">
+            <div className="flex-1 overflow-auto bg-surface p-4 font-mono text-sm">
               {initError && (
-                <p className="text-destructive text-sm">
+                <p className="text-sm text-red">
                   Failed to initialize SQL engine: {initError}
                 </p>
               )}
               {!initError && result === null && (
-                <p className="text-muted-foreground select-none">
-                  Results will appear here after you run a query.
+                <p className="select-none font-sans text-[13px] text-ink-3">
+                  Run a query to view results.
                 </p>
               )}
               {result?.status === 'success' && <SqlResultTable results={result.results} />}
@@ -218,20 +221,20 @@ const SqlCompiler = forwardRef<CompilerHandle, Props>(function SqlCompiler(
                 <SqlErrorDisplay title={result.title} message={result.message} hint={result.hint} />
               )}
               {result?.status === 'empty' && (
-                <p className="text-muted-foreground italic">{result.message}</p>
+                <p className="font-sans text-[13px] text-ink-2">{result.message}</p>
               )}
             </div>
 
             {/* Schema browser + reset */}
-            <div className="border-t border-border p-3 bg-background flex flex-col gap-2 overflow-auto shrink-0" style={{ maxHeight: '55%' }}>
+            <div className="flex shrink-0 flex-col gap-2 overflow-auto border-t border-line bg-background p-3" style={{ maxHeight: '55%' }}>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider" />
+                <span className="text-xs font-medium text-ink-2">Tables</span>
                 <button
                   onClick={handleReset}
                   disabled={!ready}
-                  className="text-xs font-mono text-muted-foreground hover:text-foreground border border-border hover:border-foreground/40 rounded px-2 py-1 transition-colors disabled:opacity-40 shrink-0"
+                  className="shrink-0 rounded-md border border-line-2 px-2 py-1 text-xs text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40"
                 >
-                  Reset Data
+                  Reset data
                 </button>
               </div>
               <SqlSchemaPanel

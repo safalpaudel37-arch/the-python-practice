@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-figtree);
   --font-mono: var(--font-jetbrains-mono);
-  --font-heading: var(--font-space-grotesk);
+  --font-heading: var(--font-figtree);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,15 +39,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
 
-  /* PyPractice design tokens (cream / blue / copper) */
+  /* Design tokens (warm paper light / neutral graphite dark) */
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
@@ -75,103 +73,114 @@
 }
 
 :root {
-  /* --- PyPractice palette (light / cream) --- */
-  --bg: #f3eee2;
-  --bg-2: #ede6d6;
-  --surface: #fbf8f1;
-  --surface-2: #f3eee2;
-  --ink: #221f18;
-  --ink-2: #5c564a;
-  --ink-3: #8a8271;
-  --line: #e4dbc8;
-  --line-2: #d7cdb6;
-  --blue: #2d5bff;
-  --blue-600: #1e45d8;
-  --blue-700: #1a38b0;
-  --blue-100: #e3e9ff;
-  --blue-050: #eff3ff;
-  --on-blue: #ffffff;
-  --copper: #ae6e15;
-  --copper-600: #8e5a10;
-  --copper-100: #f5e9d2;
-  --copper-050: #faf2e2;
-  --green: #1f9d57;
-  --green-100: #dbf3e4;
-  --red: #c0453b;
-  --red-100: #f7e1de;
-  --shadow-sm: 0 1px 2px rgba(34, 31, 24, 0.05), 0 1px 3px rgba(34, 31, 24, 0.06);
-  --shadow: 0 4px 10px rgba(34, 31, 24, 0.06), 0 12px 28px rgba(34, 31, 24, 0.07);
-  --shadow-lg: 0 12px 24px rgba(34, 31, 24, 0.09), 0 28px 60px rgba(34, 31, 24, 0.12);
-  --code-bg: #1c2333;
-  --code-ink: #d6deee;
-  --code-line: rgba(255, 255, 255, 0.07);
+  /* --- Light: warm paper & ink --- */
+  --bg: #f7f4ee;
+  --bg-2: #efe9df;
+  --surface: #fdfbf7;
+  --surface-2: #efe9df;
+  --ink: #1f1b16;
+  --ink-2: #5e554a;
+  --ink-3: #7b7266;
+  --line: rgba(31, 27, 22, 0.09);
+  --line-2: rgba(31, 27, 22, 0.16);
 
-  /* --- shadcn tokens mapped onto the palette --- */
+  /* Single warm copper accent (contrast >= 4.5:1 with white) */
+  --copper: #96550a;
+  --copper-600: #7d4608;
+  --copper-100: #f3e6d6;
+  --copper-050: #f9f2e9;
+
+  /* Semantic colors (muted to sit inside the warm ramp) */
+  --blue: #2d55a6;
+  --blue-600: #24458a;
+  --blue-700: #1d3973;
+  --blue-100: #e5ebf6;
+  --blue-050: #f1f4fa;
+  --on-blue: #ffffff;
+  --green: #16803c;
+  --green-100: #e3f2e8;
+  --red: #b9382e;
+  --red-100: #f7e4e2;
+
+  --shadow-sm: 0 1px 2px rgba(31, 27, 22, 0.05);
+  --shadow: 0 8px 24px rgba(31, 27, 22, 0.06);
+  --shadow-lg: 0 12px 32px rgba(31, 27, 22, 0.09);
+
+  /* Neutral charcoal code surface */
+  --code-bg: #141415;
+  --code-ink: #e5e5e7;
+  --code-line: rgba(237, 237, 237, 0.08);
+
+  /* --- shadcn tokens --- */
   --background: var(--bg);
   --foreground: var(--ink);
   --card: var(--surface);
   --card-foreground: var(--ink);
   --popover: var(--surface);
   --popover-foreground: var(--ink);
-  --primary: var(--blue);
-  --primary-foreground: var(--on-blue);
+  --primary: var(--ink);
+  --primary-foreground: var(--surface);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--ink);
   --muted: var(--bg-2);
   --muted-foreground: var(--ink-2);
-  --accent: var(--blue-050);
-  --accent-foreground: var(--blue-700);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--ink);
   --destructive: var(--red);
   --border: var(--line);
   --input: var(--line-2);
   --ring: var(--copper);
-  --chart-1: var(--blue);
-  --chart-2: var(--copper);
+  --chart-1: var(--copper);
+  --chart-2: var(--blue);
   --chart-3: var(--green);
-  --chart-4: var(--blue-600);
+  --chart-4: var(--ink-2);
   --chart-5: var(--red);
-  --radius: 0.875rem;
+  --radius: 0.75rem;
   --sidebar: var(--surface);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--blue);
-  --sidebar-primary-foreground: var(--on-blue);
-  --sidebar-accent: var(--blue-050);
-  --sidebar-accent-foreground: var(--blue-700);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--surface);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--copper);
 }
 
 .dark {
-  /* --- PyPractice palette (dark / navy) --- */
-  --bg: #0d1322;
-  --bg-2: #0a0f1b;
-  --surface: #141c30;
-  --surface-2: #1b2440;
-  --ink: #f1ecdf;
-  --ink-2: #aeb6c9;
-  --ink-3: #79839b;
-  --line: #26314c;
-  --line-2: #324063;
-  --blue: #5c82ff;
-  --blue-600: #4e7bff;
-  --blue-700: #3d66e8;
-  --blue-100: #1d2848;
-  --blue-050: #18213c;
-  --on-blue: #ffffff;
-  --copper: #e0912e;
-  --copper-600: #c97e22;
-  --copper-100: #3a2c13;
-  --copper-050: #241a0c;
-  --green: #3fbe75;
-  --green-100: #12331f;
-  --red: #e4695e;
-  --red-100: #3a1a17;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
-  --code-bg: #0a0f1b;
-  --code-ink: #d6deee;
-  --code-line: rgba(255, 255, 255, 0.06);
+  /* --- Dark: neutral graphite --- */
+  --bg: #141415;
+  --bg-2: #0f0f10;
+  --surface: #19191b;
+  --surface-2: #232325;
+  --ink: #ededed;
+  --ink-2: #a1a1a6;
+  --ink-3: #85858b;
+  --line: rgba(237, 237, 237, 0.08);
+  --line-2: rgba(237, 237, 237, 0.15);
+
+  --copper: #d98a2b;
+  --copper-600: #c2781e;
+  --copper-100: #2b2013;
+  --copper-050: #211910;
+
+  --blue: #6e94dc;
+  --blue-600: #5a82ce;
+  --blue-700: #486db5;
+  --blue-100: #1b2230;
+  --blue-050: #171d28;
+  --on-blue: #141415;
+  --green: #4cc38a;
+  --green-100: #15281f;
+  --red: #e5484d;
+  --red-100: #2b1718;
+
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --code-bg: #0f0f10;
+  --code-ink: #ededed;
+  --code-line: rgba(237, 237, 237, 0.08);
 
   --background: var(--bg);
   --foreground: var(--ink);
@@ -179,29 +188,29 @@
   --card-foreground: var(--ink);
   --popover: var(--surface);
   --popover-foreground: var(--ink);
-  --primary: var(--blue);
-  --primary-foreground: var(--on-blue);
+  --primary: var(--ink);
+  --primary-foreground: var(--bg);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--ink);
   --muted: var(--surface-2);
   --muted-foreground: var(--ink-2);
-  --accent: var(--blue-050);
-  --accent-foreground: var(--blue);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--ink);
   --destructive: var(--red);
   --border: var(--line);
   --input: var(--line-2);
   --ring: var(--copper);
-  --chart-1: var(--blue);
-  --chart-2: var(--copper);
+  --chart-1: var(--copper);
+  --chart-2: var(--blue);
   --chart-3: var(--green);
-  --chart-4: var(--blue-600);
+  --chart-4: var(--ink-2);
   --chart-5: var(--red);
   --sidebar: var(--surface);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--blue);
-  --sidebar-primary-foreground: var(--on-blue);
-  --sidebar-accent: var(--blue-050);
-  --sidebar-accent-foreground: var(--blue);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--bg);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--copper);
 }
@@ -212,24 +221,25 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   html {
     @apply font-sans;
   }
   ::selection {
-    background: rgba(174, 110, 21, 0.25);
+    background: rgba(150, 85, 10, 0.2);
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading), var(--font-figtree), system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: var(--font-figtree), system-ui, sans-serif;
+    font-weight: 500;
   }
 }
 
-/* ---------- Motion (design spec) ---------- */
+/* ---------- Motion (single ease-out curve, purposeful only) ---------- */
 @keyframes pp-fade {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes pp-fadein {
@@ -237,105 +247,62 @@
   to { opacity: 1; }
 }
 @keyframes pp-pop {
-  0% { transform: scale(0.85); opacity: 0; }
-  60% { transform: scale(1.04); }
-  100% { transform: scale(1); opacity: 1; }
+  from { transform: scale(0.97); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 @keyframes pp-spin {
   to { transform: rotate(360deg); }
-}
-@keyframes pp-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(174, 110, 21, 0.4); }
-  50% { box-shadow: 0 0 0 10px rgba(174, 110, 21, 0); }
-}
-@keyframes pp-blink {
-  50% { opacity: 0; }
-}
-@keyframes pp-type {
-  from { width: 0; }
-  to { width: var(--tw, 20ch); }
-}
-@keyframes pp-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
 }
 @keyframes pp-bar {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
 @keyframes pp-shake {
-  10%, 90% { transform: translateX(-1px); }
-  20%, 80% { transform: translateX(2px); }
-  30%, 50%, 70% { transform: translateX(-4px); }
-  40%, 60% { transform: translateX(4px); }
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+  100% { transform: translateX(0); }
 }
 @keyframes pp-skel {
   to { background-position: -200% 0; }
 }
 @keyframes pp-slideup {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes pp-bp-scan {
-  0%, 6%   { transform: translateY(0);     background: transparent; box-shadow: none; }
-  16%, 22% { transform: translateY(24px);  background: transparent; box-shadow: none; }
-  32%, 38% { transform: translateY(48px);  background: transparent; box-shadow: none; }
-  48%      { transform: translateY(72px);  background: transparent; box-shadow: none; }
-  52%      { background: var(--red); box-shadow: 0 0 0 0 rgba(192, 69, 59, 0.45); }
-  59%      { box-shadow: 0 0 0 7px rgba(192, 69, 59, 0); }
-  66%      { transform: translateY(72px);  background: var(--red); box-shadow: 0 0 0 0 rgba(192, 69, 59, 0); }
-  76%, 82% { transform: translateY(96px);  background: transparent; box-shadow: none; }
-  92%, 98% { transform: translateY(120px); background: transparent; box-shadow: none; }
-  100%     { transform: translateY(0);     background: transparent; box-shadow: none; }
 }
 
 .pp-screen {
-  animation: pp-fade 0.4s ease both;
+  animation: pp-fade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .pp-skeleton {
   background: linear-gradient(90deg, var(--surface-2) 25%, var(--line-2) 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
-  animation: pp-skel 1.3s linear infinite;
+  animation: pp-skel 1.4s linear infinite;
 }
 .pp-shake {
-  animation: pp-shake 0.5s ease both;
-}
-.pp-bp-dot {
-  animation: pp-bp-scan 7s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pp-bp-dot { animation: none; background: var(--red); transform: translateY(72px); }
+  animation: pp-shake 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Smooth interactive transitions everywhere (design: "smoothness is a priority") */
-button,
-a,
-.pp-int {
-  transition:
-    transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1),
-    background 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.2s ease,
-    opacity 0.18s ease;
+@media (prefers-reduced-motion: reduce) {
+  .pp-screen,
+  .pp-shake {
+    animation: none;
+  }
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--line-2);
-  border-radius: 6px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* ---------- CodeMirror: code surfaces stay dark navy in both themes ---------- */
+/* ---------- CodeMirror: neutral dark graphite surface ---------- */
 .cm-editor {
   height: 100%;
   color: var(--code-ink);
@@ -346,18 +313,18 @@ a,
 .cm-editor .cm-scroller {
   overflow: auto;
   font-family: var(--font-jetbrains-mono), monospace;
-  line-height: 1.9;
+  line-height: 1.75;
 }
 
 .cm-editor .cm-gutters {
   background-color: var(--code-bg);
-  color: rgba(255, 255, 255, 0.28);
+  color: rgba(237, 237, 237, 0.28);
   border-right: 1px solid var(--code-line);
 }
 
 .cm-editor .cm-activeLine,
 .cm-editor .cm-activeLineGutter {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgba(255, 255, 255, 0.035);
 }
 
 .cm-editor .cm-cursor,
@@ -367,7 +334,7 @@ a,
 
 .cm-editor .cm-selectionBackground,
 .cm-editor .cm-content ::selection {
-  background-color: rgba(92, 130, 255, 0.25) !important;
+  background-color: rgba(217, 138, 43, 0.22) !important;
 }
 
 .cm-editor .cm-tooltip,

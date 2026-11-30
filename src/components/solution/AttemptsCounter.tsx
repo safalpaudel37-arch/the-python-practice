@@ -7,7 +7,7 @@ export function AttemptDots({ attemptCount }: { attemptCount: number }) {
       {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
         <span
           key={i}
-          className="size-[11px] rounded-full"
+          className="size-2.5 rounded-full"
           style={{ backgroundColor: i < attemptCount ? 'var(--red)' : 'var(--line-2)' }}
         />
       ))}
@@ -22,10 +22,10 @@ interface Props {
 export default function AttemptsCounter({ attemptCount }: Props) {
   if (attemptCount === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
       <AttemptDots attemptCount={attemptCount} />
-      <p className="text-[13.5px] font-semibold">
-        Attempt {Math.min(attemptCount, MAX_ATTEMPTS)} of {MAX_ATTEMPTS} — solution unlocks at{' '}
+      <p className="text-[13px] text-ink-2 tabular-nums">
+        Attempt {Math.min(attemptCount, MAX_ATTEMPTS)} of {MAX_ATTEMPTS} · solution unlocks at{' '}
         {MAX_ATTEMPTS}
       </p>
     </div>

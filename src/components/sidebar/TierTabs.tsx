@@ -22,22 +22,25 @@ export default function TierTabs({ activeTier, onTierChange, questions }: Props)
 
   return (
     <div className="px-3 pt-3">
-      <div className="grid grid-cols-4 rounded-[10px] border border-line bg-surface-2 p-[3px]">
-        {TIER_ORDER.map((tier) => (
-          <button
-            key={tier}
-            onClick={() => onTierChange(tier)}
-            title={`${TIER_LABELS[tier]} — ${counts[tier]} questions`}
-            className={cn(
-              'rounded-lg py-1.5 text-[11.5px] font-semibold transition-colors',
-              activeTier === tier
-                ? 'bg-blue text-on-blue shadow-[var(--shadow-sm)]'
-                : 'text-ink-2 hover:text-ink'
-            )}
-          >
-            {TIER_SHORT_LABELS[tier]}
-          </button>
-        ))}
+      <div className="grid grid-cols-4 gap-1 rounded-lg border border-line bg-surface-2 p-1">
+        {TIER_ORDER.map((tier) => {
+          const active = activeTier === tier;
+          return (
+            <button
+              key={tier}
+              onClick={() => onTierChange(tier)}
+              title={`${TIER_LABELS[tier]} — ${counts[tier]} questions`}
+              className={cn(
+                'h-7 rounded-md text-xs font-medium transition-colors duration-150',
+                active
+                  ? 'bg-surface text-ink shadow-[var(--shadow-sm)]'
+                  : 'text-ink-2 hover:text-ink'
+              )}
+            >
+              {TIER_SHORT_LABELS[tier]}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check } from 'lucide-react';
 import type { SolveReward } from '@/lib/tracking';
 
 interface Props {
@@ -10,54 +10,44 @@ interface Props {
   onReview: () => void;
 }
 
-const AUTO_ADVANCE_S = 3;
-
-/** Full-screen "Solved!" celebration: copper check, points/streak, 3s auto-advance. */
+/** Calm floating completion bar — lets the learner review or advance at their own pace. */
 export default function SuccessOverlay({ show, reward, onNext, onReview }: Props) {
-  const [secondsLeft, setSecondsLeft] = useState(AUTO_ADVANCE_S);
-  const onNextRef = useRef(onNext);
-  onNextRef.current = onNext;
-
-  useEffect(() => {
-    if (!show) return;
-    setSecondsLeft(AUTO_ADVANCE_S);
-    const tick = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
-    const done = setTimeout(() => onNextRef.current(), AUTO_ADVANCE_S * 1000);
-    return () => {
-      clearInterval(tick);
-      clearTimeout(done);
-    };
-  }, [show]);
-
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[rgba(13,19,34,.72)] backdrop-blur-[6px] animate-[pp-fadein_.2s_ease_both]">
-      <div className="flex flex-col items-center gap-4 px-6 text-center animate-[pp-pop_.45s_cubic-bezier(.2,.9,.3,1.2)_both]">
-        <div className="grid size-[88px] place-items-center rounded-full bg-copper text-[42px] text-white animate-[pp-pulse_1.8s_ease_infinite]">
-          ✓
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+      <div
+        role="status"
+        className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-line-2 bg-surface px-4 py-3 shadow-[var(--shadow-lg)] animate-[pp-slideup_.2s_cubic-bezier(0.22,1,0.36,1)_both]"
+      >
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-green-100 text-green">
+          <Check className="size-4" strokeWidth={2} />
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-ink">Correct</p>
+          {reward?.firstSolve && (
+            <p className="font-mono text-xs tabular-nums text-ink-3">
+              +10 pts · {reward.streak}-day streak
+            </p>
+          )}
         </div>
-        <p className="font-heading text-[34px] font-bold text-[#F1ECDF]">Solved!</p>
-        {reward?.firstSolve && (
-          <p className="font-mono text-[14px] font-semibold text-[#F1ECDF]">
-            +10 pts · streak 🔥{reward.streak}
-          </p>
-        )}
-        <div className="mt-2 flex gap-2.5">
+
+        <div className="flex shrink-0 items-center gap-2">
           <button
             onClick={onReview}
-            className="rounded-[10px] border border-white/30 bg-white/10 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-white/20"
+            className="h-8 rounded-lg border border-line-2 px-3 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
           >
-            Review
+            Stay
           </button>
           <button
             onClick={onNext}
-            className="rounded-[10px] bg-copper px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-copper-600 hover:shadow-[0_8px_18px_rgba(174,110,21,.4)]"
+            className="flex h-8 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-150 hover:opacity-90"
           >
-            Next question →
+            Next
+            <ArrowRight className="size-3.5" strokeWidth={1.5} />
           </button>
         </div>
-        <p className="font-mono text-[11.5px] text-white/50">auto-advancing in {secondsLeft}…</p>
       </div>
     </div>
   );

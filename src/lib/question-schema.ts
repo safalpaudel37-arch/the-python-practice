@@ -19,6 +19,8 @@
  *   output string and `expected_output` may be omitted.
  */
 
+import { JS_TEST_HARNESSES } from '@/lib/js-test-harnesses'
+
 export const QUESTION_LANGUAGES = ['python', 'javascript', 'sql'] as const
 export type QuestionLanguage = (typeof QUESTION_LANGUAGES)[number]
 
@@ -141,19 +143,26 @@ export function validateQuestion(
   const alternative_answer = optionalStr('alternative_answer')
   const expected_output = optionalStr('expected_output')
 
-  // Python-specific per-type rules — these are what keep the answer checker working.
-  if (language === 'python' && question && answer) {
-    if (RUN_GRADED_TYPES.has(type) && !expected_output) {
+  // Language- and type-specific rules that keep the answer checker working.
+  if (question && answer) {
+    if (language === 'python' && RUN_GRADED_TYPES.has(type) && !expected_output) {
       errors.push({
         field: 'expected_output',
         message:
           'is required for run-graded types — the checker compares the learner’s stdout against it (run the solution to capture its output)',
       })
     }
+    if (language === 'javascript' && RUN_GRADED_TYPES.has(type) && !answer.includes('console.') && !JS_TEST_HARNESSES[id]) {
+      errors.push({
+        field: 'answer',
+        message:
+          'must print output via console.* (or have a registered test harness in js-test-harnesses.ts) for run-graded JavaScript questions',
+      })
+    }
     if (type === 'fill_in_the_blank' && !question.includes('___')) {
       errors.push({ field: 'question', message: 'must contain ___ blank markers for fill_in_the_blank' })
     }
-    if ((type === 'fill_in_the_blank' || type === 'spot_the_bug') && !question.includes('\n\n')) {
+    if ((language === 'python' || language === 'javascript') && (type === 'fill_in_the_blank' || type === 'spot_the_bug') && !question.includes('\n\n')) {
       errors.push({
         field: 'question',
         message: 'must contain a blank line separating the prose from the code block that pre-fills the editor',

@@ -27,6 +27,23 @@ async function ensureProfile(user: User) {
   if (existing) return existing
 
   const email = user.email!
+  const metaName = (user.user_metadata?.name as string | undefined) ?? null
+
+  // Re-link an existing profile when the Auth user was deleted and recreated with a new UUID.
+  const byEmail = await prisma.profile.findFirst({
+    where: { email: { equals: email, mode: 'insensitive' } },
+  })
+  if (byEmail) {
+    return prisma.profile.update({
+      where: { id: byEmail.id },
+      data: {
+        id: user.id,
+        email,
+        ...(metaName && !byEmail.name ? { name: metaName } : {}),
+      },
+    })
+  }
+
   const base = baseHandle(user)
   // Retry with a numeric suffix if the handle is taken.
   for (let i = 0; i < 5; i++) {
@@ -39,15 +56,24 @@ async function ensureProfile(user: User) {
           id: user.id,
           email,
           handle,
-          name: (user.user_metadata?.name as string | undefined) ?? null,
+          name: metaName,
         },
       })
     } catch (e: unknown) {
       const code = (e as { code?: string }).code
       if (code !== 'P2002') throw e
-      // Unique clash: if it was the id (concurrent create), fetch it.
+      // Unique clash: if it was id or email (concurrent create or recreated Auth user), reconcile it.
       const raced = await prisma.profile.findUnique({ where: { id: user.id } })
       if (raced) return raced
+      const racedEmail = await prisma.profile.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+      })
+      if (racedEmail) {
+        return prisma.profile.update({
+          where: { id: racedEmail.id },
+          data: { id: user.id, email },
+        })
+      }
     }
   }
   throw new Error('Could not allocate a unique handle')

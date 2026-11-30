@@ -8,8 +8,20 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic'
 
-export default async function LoginPage() {
+interface Props {
+  searchParams: Promise<{ error?: string; message?: string; tab?: string }>
+}
+
+export default async function LoginPage({ searchParams }: Props) {
   const user = await getCurrentUser()
   if (user) redirect(user.role === 'ADMIN' ? '/zxcvbn/admin' : '/python')
-  return <LoginClient />
+
+  const params = await searchParams
+  return (
+    <LoginClient
+      initialError={params.error}
+      initialMessage={params.message}
+      initialTab={params.tab === 'signup' ? 'signup' : 'login'}
+    />
+  )
 }

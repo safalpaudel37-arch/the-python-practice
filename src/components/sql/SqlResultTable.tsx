@@ -9,19 +9,18 @@ export function SqlResultTable({ results }: { results: QueryResult[] }) {
       {results.map((result, i) => (
         <div key={i}>
           {results.length > 1 && (
-            <p className="text-xs mb-1 font-mono" style={{ color: 'var(--sky-aqua)' }}>
+            <p className="mb-1.5 font-mono text-xs text-ink-2">
               Result set {i + 1}
             </p>
           )}
-          <div className="overflow-x-auto rounded border border-border">
-            <table className="w-full text-sm font-mono text-left">
+          <div className="overflow-x-auto rounded-lg border border-line">
+            <table className="w-full text-left font-mono text-xs tabular-nums">
               <thead>
-                <tr className="border-b border-border bg-muted/30">
+                <tr className="border-b border-line bg-surface-2/60">
                   {result.columns.map((col) => (
                     <th
                       key={col}
-                      className="px-3 py-2 font-semibold whitespace-nowrap"
-                      style={{ color: 'var(--sky-aqua)' }}
+                      className="whitespace-nowrap px-3 py-2 font-medium text-ink"
                     >
                       {col}
                     </th>
@@ -33,18 +32,18 @@ export function SqlResultTable({ results }: { results: QueryResult[] }) {
                   <tr>
                     <td
                       colSpan={result.columns.length}
-                      className="px-3 py-4 text-center text-muted-foreground italic"
+                      className="px-3 py-4 text-center font-sans text-xs text-ink-3"
                     >
                       No rows returned
                     </td>
                   </tr>
                 ) : (
                   result.rows.map((row, ri) => (
-                    <tr key={ri} className="border-b border-border/50 hover:bg-muted/20">
+                    <tr key={ri} className="border-b border-line last:border-b-0 hover:bg-surface-2/40">
                       {result.columns.map((col) => (
-                        <td key={col} className="px-3 py-2 whitespace-nowrap text-foreground/80">
+                        <td key={col} className="whitespace-nowrap px-3 py-2 text-ink-2">
                           {row[col] === null || row[col] === undefined ? (
-                            <span className="text-muted-foreground italic">NULL</span>
+                            <span className="text-ink-3">NULL</span>
                           ) : (
                             String(row[col])
                           )}
@@ -56,7 +55,7 @@ export function SqlResultTable({ results }: { results: QueryResult[] }) {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
+          <p className="mt-1.5 font-mono text-[11px] tabular-nums text-ink-3">
             {result.rows.length} row{result.rows.length === 1 ? '' : 's'}
           </p>
         </div>

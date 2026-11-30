@@ -174,17 +174,31 @@ export default function HomeClient({
     }
   }, [selectedId, user]);
 
+  const tierQuestions = useMemo(
+    () => (selectedQuestion ? questions.filter((q) => q.tier === selectedQuestion.tier) : []),
+    [questions, selectedQuestion]
+  );
+  const tierIdx = tierQuestions.findIndex((q) => q.id === selectedId);
+  const hasPrev = tierIdx > 0;
+  const hasNext = tierIdx !== -1 && tierIdx < tierQuestions.length - 1;
+  const tierPosition =
+    tierIdx !== -1 ? { index: tierIdx + 1, total: tierQuestions.length } : null;
+
   const handleNextQuestion = useCallback(() => {
-    const tierQuestions = questions.filter((q) => q.tier === selectedQuestion?.tier);
     const next = getNextQuestion(selectedId, tierQuestions);
-    if (next) setSelectedId(next.id);
-  }, [selectedId, selectedQuestion?.tier, questions]);
+    if (next) {
+      setSelectedId(next.id);
+      setLastSession(next.id, next.tier);
+    }
+  }, [selectedId, tierQuestions]);
 
   const handlePrevQuestion = useCallback(() => {
-    const tierQuestions = questions.filter((q) => q.tier === selectedQuestion?.tier);
     const prev = getPrevQuestion(selectedId, tierQuestions);
-    if (prev) setSelectedId(prev.id);
-  }, [selectedId, selectedQuestion?.tier, questions]);
+    if (prev) {
+      setSelectedId(prev.id);
+      setLastSession(prev.id, prev.tier);
+    }
+  }, [selectedId, tierQuestions]);
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id);
@@ -244,13 +258,14 @@ export default function HomeClient({
         onRun={handleRun}
         onSubmit={handleSubmit}
         onShowShortcuts={() => setIsShortcutsOpen(true)}
+        onPrevQuestion={handlePrevQuestion}
+        onNextQuestion={handleNextQuestion}
+        hasPrev={hasPrev}
+        hasNext={hasNext}
+        tierPosition={tierPosition}
         isRunning={compilerStatus === 'running'}
         isLoading={compilerStatus === 'loading' || !bridgeReady}
-        canSubmit={
-          selectedQuestion?.type === 'output_prediction' || selectedQuestion?.type === 'what_is_the_result'
-            ? true
-            : hasRun && bridgeReady && compilerStatus === 'idle'
-        }
+        canSubmit={hasRun && bridgeReady && compilerStatus === 'idle'}
         statuses={statuses}
         question={selectedQuestion}
         user={user}

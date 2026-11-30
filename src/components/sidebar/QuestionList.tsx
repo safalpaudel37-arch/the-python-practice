@@ -15,7 +15,7 @@ export default function QuestionList({ questions, selectedId, statuses, onSelect
   if (questions.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center p-4">
-        <p className="text-center text-xs text-ink-3">No questions match your filters.</p>
+        <p className="text-center text-xs text-ink-3">No questions match</p>
       </div>
     );
   }
@@ -34,15 +34,15 @@ export default function QuestionList({ questions, selectedId, statuses, onSelect
           const solved = items.filter((q) => statuses[q.id] === 'solved').length;
           return (
             <section key={topic}>
-              <div className="flex items-baseline justify-between px-2 pb-1 pt-4">
-                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-ink-3">
+              <div className="flex items-baseline justify-between px-2 pb-1.5 pt-4">
+                <h3 className="text-xs font-medium text-ink-3">
                   {formatTopic(topic)}
                 </h3>
-                <span className="font-mono text-[10px] text-ink-3">
+                <span className="font-mono text-[11px] tabular-nums text-ink-3">
                   {solved}/{items.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-px">
+              <div className="flex flex-col gap-0.5">
                 {items.map((q) => (
                   <QuestionListItem
                     key={q.id}

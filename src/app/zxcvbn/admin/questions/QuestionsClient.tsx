@@ -259,8 +259,8 @@ export function QuestionsClient({ questions }: { questions: AdminQuestion[] }) {
       )}
 
       {/* Table */}
-      <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-sm)]">
-        <div className="grid grid-cols-[64px_1fr_64px_56px_52px_64px] items-center gap-2 border-b border-line px-4 py-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-3">
+      <div className="mt-5 overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="grid grid-cols-[64px_1fr_64px_56px_52px_64px] items-center gap-2 border-b border-line px-4 py-2.5 text-xs font-medium text-ink-3">
           <span>ID</span>
           <span>Question</span>
           <span>Type</span>
@@ -483,7 +483,7 @@ export function QuestionsClient({ questions }: { questions: AdminQuestion[] }) {
 
               {/* Live preview */}
               <div>
-                <p className="mb-2 font-mono text-[10px] uppercase tracking-[.14em] text-copper">
+                <p className="mb-2 text-xs font-medium text-copper">
                   Live learner preview
                 </p>
                 <div className="rounded-xl border-2 border-dashed border-copper/40 p-3.5">

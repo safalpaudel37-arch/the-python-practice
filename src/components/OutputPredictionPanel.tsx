@@ -1,8 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import { SendHorizonal } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -27,39 +26,42 @@ export default function OutputPredictionPanel({ value, onChange, onSubmit, canSu
   };
 
   return (
-    <div className="flex flex-col h-full bg-background text-foreground p-4 gap-3">
-      <p className="text-xs text-muted-foreground">
-        What will this code print? Type the exact output below, then submit.
-        <span className="ml-2 opacity-60">Ctrl+Enter to submit</span>
-      </p>
+    <div className="flex h-full flex-col gap-3 bg-background p-4 text-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] text-ink-2">
+          Type the exact output this code will print.
+        </p>
+        <kbd className="hidden rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink-3 sm:inline-block">
+          Ctrl+Enter
+        </kbd>
+      </div>
       <textarea
         ref={textareaRef}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Type expected output here…"
+        placeholder="Expected output"
         spellCheck={false}
         className={cn(
-          'flex-1 w-full resize-none rounded-md border border-border bg-muted/30',
-          'font-mono text-sm p-3 outline-none focus:ring-2 focus:ring-ring/50',
-          'placeholder:text-muted-foreground/50 text-foreground'
+          'w-full flex-1 resize-none rounded-lg border border-line-2 bg-surface p-3.5',
+          'font-mono text-sm text-ink outline-none transition-colors duration-150 focus:border-copper',
+          'placeholder:text-ink-3'
         )}
       />
-      <div className="flex justify-end">
-        <Button
+      <div className="flex justify-end lg:hidden">
+        <button
           onClick={onSubmit}
           disabled={!canSubmit}
-          size="sm"
-          variant="outline"
           className={cn(
+            'flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-medium transition-colors duration-150',
             canSubmit
-              ? 'border-blue-500 text-blue-500 hover:bg-blue-500/10'
-              : 'opacity-40 cursor-not-allowed'
+              ? 'bg-primary text-primary-foreground hover:opacity-90'
+              : 'cursor-not-allowed bg-surface-2 text-ink-3'
           )}
         >
-          <SendHorizonal className="size-3.5 mr-1.5" />
-          Check Answer
-        </Button>
+          <Check className="size-3.5" strokeWidth={1.5} />
+          Submit
+        </button>
       </div>
     </div>
   );

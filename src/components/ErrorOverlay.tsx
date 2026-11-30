@@ -1,23 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 
 interface Props {
   show: boolean;
   onDone: () => void;
 }
 
-const ANIMATION_MS = 1500;
-const COLOR = '#C0453B';
+const ANIMATION_MS = 1600;
 
-/**
- * Error overlay. Pure inline SVG + CSS — no video assets, so it renders
- * identically on desktop and mobile. Visibility never depends on the global
- * stylesheet: `fill="none"` and the stroke color are SVG attributes (which
- * always beat the UA default black fill), and the draw animation is inline.
- * A fixed 1.5s timer drives `onDone`; depend only on `show` so re-renders
- * don't reset it.
- */
+/** Brief, non-blocking incorrect-attempt indicator without colored glow or backdrop lock. */
 export default function ErrorOverlay({ show, onDone }: Props) {
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -31,61 +24,18 @@ export default function ErrorOverlay({ show, onDone }: Props) {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-      <style>{`
-        @keyframes result-pop {
-          0% { transform: scale(0.5); opacity: 0; }
-          60% { transform: scale(1.06); opacity: 1; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        @keyframes result-draw { to { stroke-dashoffset: 0; } }
-        @media (prefers-reduced-motion: reduce) {
-          .result-icon, .result-icon * { animation: none !important; }
-          .result-icon [data-draw] { stroke-dashoffset: 0 !important; }
-        }
-      `}</style>
-      <svg
-        className="result-icon"
-        width="144"
-        height="144"
-        viewBox="0 0 100 100"
-        role="img"
-        aria-label="Incorrect"
-        style={{
-          animation: 'result-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
-          filter: `drop-shadow(0 6px 20px ${COLOR}73)`,
-        }}
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+      <div
+        role="status"
+        className="flex items-center gap-2.5 rounded-xl border border-red/25 bg-surface px-4 py-2.5 shadow-[var(--shadow)] animate-[pp-slideup_.18s_cubic-bezier(0.22,1,0.36,1)_both]"
       >
-        <circle
-          cx="50"
-          cy="50"
-          r="46"
-          fill="none"
-          stroke={COLOR}
-          strokeWidth={6}
-          strokeLinecap="round"
-          data-draw
-          style={{ strokeDasharray: 295, strokeDashoffset: 295, animation: 'result-draw 0.45s ease-out forwards' }}
-        />
-        <path
-          d="M35 35 L65 65"
-          fill="none"
-          stroke={COLOR}
-          strokeWidth={7}
-          strokeLinecap="round"
-          data-draw
-          style={{ strokeDasharray: 60, strokeDashoffset: 60, animation: 'result-draw 0.3s 0.32s ease-out forwards' }}
-        />
-        <path
-          d="M65 35 L35 65"
-          fill="none"
-          stroke={COLOR}
-          strokeWidth={7}
-          strokeLinecap="round"
-          data-draw
-          style={{ strokeDasharray: 60, strokeDashoffset: 60, animation: 'result-draw 0.3s 0.45s ease-out forwards' }}
-        />
-      </svg>
+        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-red-100 text-red">
+          <X className="size-3.5" strokeWidth={2} />
+        </span>
+        <span className="text-[13px] font-medium text-ink">
+          Not quite — check output or try a hint
+        </span>
+      </div>
     </div>
   );
 }

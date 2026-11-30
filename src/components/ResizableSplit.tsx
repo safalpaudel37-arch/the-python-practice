@@ -61,7 +61,7 @@ export function ResizableSplit({
 
       <div
         onMouseDown={onMouseDown}
-        className="w-1 bg-border hover:bg-primary cursor-col-resize hidden md:block shrink-0 transition-colors"
+        className="hidden w-px shrink-0 cursor-col-resize bg-line transition-colors duration-150 hover:w-1 hover:bg-copper md:block"
       />
 
       <div style={{ flexBasis: `${100 - split}%` }} className={`${RIGHT_BASE} ${rightClassName}`}>

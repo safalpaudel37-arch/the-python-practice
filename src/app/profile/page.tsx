@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ArrowLeft, Flame } from 'lucide-react'
 import { getCurrentUser } from '@/lib/auth/user'
 import { blockAdmins } from '@/lib/auth/admin'
 import { getUserStats } from '@/lib/leaderboard'
@@ -9,13 +10,13 @@ import { UserMenu } from '@/components/auth/UserMenu'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: 'Profile — PyPractice' }
+export const metadata = { title: 'Profile — Programming Learner' }
 
 function heatColor(count: number): string {
   if (count === 0) return 'var(--surface-2)'
-  if (count === 1) return 'color-mix(in srgb, var(--blue) 35%, transparent)'
-  if (count === 2) return 'color-mix(in srgb, var(--blue) 65%, transparent)'
-  if (count <= 4) return 'var(--blue)'
+  if (count === 1) return 'color-mix(in srgb, var(--copper) 28%, transparent)'
+  if (count === 2) return 'color-mix(in srgb, var(--copper) 52%, transparent)'
+  if (count <= 4) return 'color-mix(in srgb, var(--copper) 78%, transparent)'
   return 'var(--copper)'
 }
 
@@ -32,56 +33,67 @@ export default async function ProfilePage() {
 
   return (
     <div className="pp-screen min-h-[100dvh] bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-line bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[960px] items-center justify-between px-7 py-3">
+      <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-[960px] items-center justify-between px-4 sm:px-8">
           <div className="flex items-center gap-4">
             <Link href="/">
               <Logo />
             </Link>
-            <Link href="/python" className="text-[14px] text-ink-2 hover:text-ink">
-              ← Dashboard
+            <Link
+              href="/python"
+              className="inline-flex items-center gap-1.5 text-[13px] text-ink-2 transition-colors duration-150 hover:text-ink"
+            >
+              <ArrowLeft className="size-3.5" strokeWidth={1.5} />
+              Problems
             </Link>
           </div>
           <UserMenu user={user} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-[960px] px-4 pb-20 sm:px-7">
+      <main className="mx-auto max-w-[960px] px-4 pb-20 sm:px-8">
         {/* Header */}
-        <div className="mt-9 flex flex-wrap items-center gap-5">
-          <span className="grid size-[76px] place-items-center rounded-full bg-copper text-[28px] font-semibold text-white">
+        <div className="mt-8 flex flex-wrap items-center gap-5">
+          <span className="grid size-16 place-items-center rounded-full border border-line-2 bg-surface text-2xl font-medium text-ink">
             {initial}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-heading text-[26px] font-bold tracking-[-0.01em]">
+            <h1 className="truncate text-[28px] font-medium tracking-[-0.015em] text-ink">
               @{user.handle}
             </h1>
-            <p className="mt-0.5 text-[13.5px] text-ink-2">
-              Rank #{stats.rank ?? '—'} · joined {joined} · 🔥 {user.currentStreak}-day streak
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm tabular-nums text-ink-2">
+              <span>Rank #{stats.rank ?? '—'}</span>
+              <span>·</span>
+              <span>Joined {joined}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1 text-copper">
+                <Flame className="size-3.5" strokeWidth={1.5} />
+                {user.currentStreak}-day streak
+              </span>
             </p>
           </div>
           <Link
             href="/leaderboard"
-            className="rounded-[9px] border-[1.5px] border-line-2 px-3.5 py-2 text-[13px] font-semibold text-ink-2 hover:border-blue hover:text-blue"
+            className="inline-flex h-9 items-center rounded-lg border border-line-2 bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
           >
             View leaderboard
           </Link>
         </div>
 
         {/* Stat cards */}
-        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Solved" value={String(stats.totalSolved)} />
           <StatCard label="Accuracy" value={`${stats.accuracy}%`} />
           <StatCard label="Points" value={String(user.points)} accent />
-          <StatCard label="Streak" value={`🔥${user.currentStreak}`} />
+          <StatCard label="Streak" value={`${user.currentStreak}d`} />
         </div>
 
         {/* Two-column grid */}
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {/* Solved by tier */}
-          <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
-            <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
-              Solved by tier · All languages
+          <div className="rounded-xl border border-line bg-surface p-5">
+            <p className="text-xs font-medium text-ink-3">
+              Solved by difficulty
             </p>
             <div className="mt-4 flex flex-col gap-3.5">
               {TIER_ORDER.map((tier) => {
@@ -89,20 +101,17 @@ export default async function ProfilePage() {
                 const pct = t.total > 0 ? Math.round((t.solved / t.total) * 100) : 0
                 return (
                   <div key={tier}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span
-                        className="text-[12.5px] font-semibold"
-                        style={{ color: TIER_COLOR_VAR[tier] }}
-                      >
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="font-medium text-ink-2">
                         {TIER_LABELS[tier]}
                       </span>
-                      <span className="font-mono text-[11px] text-ink-3">
+                      <span className="font-mono tabular-nums text-ink-3">
                         {t.solved}/{t.total}
                       </span>
                     </div>
-                    <div className="h-[7px] overflow-hidden rounded bg-surface-2">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                       <div
-                        className="h-full origin-left rounded animate-[pp-bar_1s_ease_both]"
+                        className="h-full origin-left rounded-full animate-[pp-bar_.6s_cubic-bezier(0.22,1,0.36,1)_both]"
                         style={{ width: `${pct}%`, backgroundColor: TIER_COLOR_VAR[tier] }}
                       />
                     </div>
@@ -113,8 +122,8 @@ export default async function ProfilePage() {
           </div>
 
           {/* Activity heatmap */}
-          <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
-            <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
+          <div className="rounded-xl border border-line bg-surface p-5">
+            <p className="text-xs font-medium text-ink-3">
               Activity · last 10 weeks
             </p>
             <div className="mt-4 flex max-w-[280px] flex-wrap gap-1">
@@ -122,21 +131,21 @@ export default async function ProfilePage() {
                 <span
                   key={d.date}
                   title={`${d.date}: ${d.count} attempt${d.count === 1 ? '' : 's'}`}
-                  className="size-[15px] rounded-[4px]"
+                  className="size-4 rounded"
                   style={{ backgroundColor: heatColor(d.count) }}
                 />
               ))}
             </div>
-            <div className="mt-3 flex items-center gap-1.5 font-mono text-[10px] text-ink-3">
-              less
+            <div className="mt-4 flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
+              Less
               {[0, 1, 2, 3, 5].map((c) => (
                 <span
                   key={c}
-                  className="size-[11px] rounded-[3px]"
+                  className="size-3 rounded-sm"
                   style={{ backgroundColor: heatColor(c) }}
                 />
               ))}
-              more
+              More
             </div>
           </div>
         </div>
@@ -148,12 +157,14 @@ export default async function ProfilePage() {
 function StatCard({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
   return (
     <div
-      className={`rounded-2xl border p-4 shadow-[var(--shadow-sm)] ${
-        accent ? 'border-copper bg-copper-050 text-copper' : 'border-line bg-surface'
+      className={`rounded-xl border p-4 ${
+        accent ? 'border-copper/40 bg-copper-050' : 'border-line bg-surface'
       }`}
     >
-      <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">{label}</p>
-      <p className="mt-1.5 font-mono text-[26px] font-bold tracking-[-0.02em]">{value}</p>
+      <p className="text-xs text-ink-3">{label}</p>
+      <p className={`mt-1.5 font-mono text-2xl font-medium tabular-nums ${accent ? 'text-copper' : 'text-ink'}`}>
+        {value}
+      </p>
     </div>
   )
 }

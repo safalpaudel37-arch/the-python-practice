@@ -2,50 +2,13 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { PGlite } from '@electric-sql/pglite';
 import { SEED_SQL } from './seedData';
 import { parseSqlError } from './sqlErrorParser';
+import { checkSqlAnswer } from '@/lib/sql/check';
 import type { QueryResult } from './SqlResultTable';
 
 export type SqlExecutionResult =
   | { status: 'success'; results: QueryResult[] }
   | { status: 'error'; title: string; message: string; hint?: string }
   | { status: 'empty'; message: string };
-
-function rowsDeepEqual(
-  userRows: Record<string, unknown>[],
-  refRows: Record<string, unknown>[]
-): boolean {
-  if (userRows.length !== refRows.length) return false;
-
-  const rowToKey = (row: Record<string, unknown>) =>
-    JSON.stringify(
-      Object.fromEntries(
-        Object.entries(row)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([k, v]) => [k, v ?? null])
-      )
-    );
-
-  const sorted = (rows: Record<string, unknown>[]) =>
-    [...rows].sort((a, b) => rowToKey(a).localeCompare(rowToKey(b)));
-
-  const sUser = sorted(userRows);
-  const sRef = sorted(refRows);
-
-  return sUser.every((rowA, i) => {
-    const rowB = sRef[i];
-    const keysA = Object.keys(rowA).sort();
-    const keysB = Object.keys(rowB).sort();
-    if (JSON.stringify(keysA) !== JSON.stringify(keysB)) return false;
-    return keysA.every((k) => {
-      const vA = rowA[k] ?? null;
-      const vB = rowB[k] ?? null;
-      // Float epsilon comparison
-      if (typeof vA === 'number' && typeof vB === 'number') {
-        return Math.abs(vA - vB) < 1e-9;
-      }
-      return String(vA) === String(vB);
-    });
-  });
-}
 
 export function usePglite() {
   const dbRef = useRef<PGlite | null>(null);
@@ -111,39 +74,26 @@ export function usePglite() {
     }
   }, []);
 
-  // Runs sql inside BEGIN/ROLLBACK on the main DB so no state is mutated.
-  const runInTransaction = useCallback(
-    async (sql: string, setupSql?: string): Promise<Record<string, unknown>[]> => {
-      const db = dbRef.current!;
-      try {
-        await db.exec('BEGIN');
-        if (setupSql?.trim()) await db.exec(setupSql);
-        const results = await db.exec(sql);
-        const last = results[results.length - 1];
-        const rows = (last?.rows ?? []) as Record<string, unknown>[];
-        await db.exec('ROLLBACK');
-        return rows;
-      } catch (err) {
-        try { await db.exec('ROLLBACK'); } catch { /* ignore */ }
-        throw err;
-      }
-    },
-    []
-  );
-
   const checkAnswer = useCallback(
-    async (userSql: string, referenceSql: string, setupSql?: string): Promise<boolean> => {
+    async (
+      userSql: string,
+      referenceSql: string,
+      setupSql?: string,
+      alternativeSql?: string | null,
+      questionId?: string,
+    ): Promise<boolean> => {
       if (!dbRef.current) return false;
       try {
-        // Sequential — single PGlite connection can't run parallel transactions
-        const userRows = await runInTransaction(userSql, setupSql);
-        const refRows = await runInTransaction(referenceSql, setupSql);
-        return rowsDeepEqual(userRows, refRows);
+        return await checkSqlAnswer(dbRef.current, userSql, referenceSql, {
+          setupSql,
+          alternativeSql,
+          questionId,
+        });
       } catch {
         return false;
       }
     },
-    [runInTransaction]
+    [],
   );
 
   const resetDb = useCallback(async () => {

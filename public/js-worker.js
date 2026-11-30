@@ -42,12 +42,29 @@ function assertNoImports(code) {
 // in questions (≤100ms) with margin.
 const ASYNC_WAIT_MS = 150;
 
-// Async errors (unhandled rejections, throws inside timer callbacks) are not part of
-// stdout and must never propagate to the main-thread Worker.onerror — which would look
-// like a crash and respawn the worker mid-check. Swallow them; sync errors are still
-// caught inline below.
-self.addEventListener('unhandledrejection', (e) => { e.preventDefault(); });
-self.addEventListener('error', (e) => { e.preventDefault(); });
+// Active run error sink so async errors (unhandled rejections, timer callback
+// throws) fail grading instead of silently passing or crashing the worker.
+let _activeRunError = null;
+
+self.addEventListener('unhandledrejection', (e) => {
+  e.preventDefault();
+  if (_activeRunError) {
+    const reason = e.reason instanceof Error
+      ? `${e.reason.name}: ${e.reason.message}`
+      : String(e.reason ?? 'Unhandled promise rejection');
+    _activeRunError(reason);
+  }
+});
+
+self.addEventListener('error', (e) => {
+  e.preventDefault();
+  if (_activeRunError) {
+    const msg = e.error instanceof Error
+      ? `${e.error.name}: ${e.error.message}`
+      : String(e.message || 'Uncaught error');
+    _activeRunError(msg);
+  }
+});
 
 // Post ready immediately — no WASM loading required
 self.postMessage({ type: 'ready' });
@@ -56,9 +73,11 @@ function normalizeLines(lines) {
   return truncate(lines).join('\n').split('\n').map((l) => l.trimEnd()).join('\n').trim();
 }
 
-async function runCode(code) {
+async function runCode(code, setupCode, testCode) {
   const stdoutLines = [];
   const stderrLines = [];
+  let hadError = false;
+
   const mockConsole = {
     log: (...args) => stdoutLines.push(args.map(stringify).join(' ')),
     info: (...args) => stdoutLines.push(args.map(stringify).join(' ')),
@@ -67,33 +86,58 @@ async function runCode(code) {
     dir: (v) => stdoutLines.push(stringify(v)),
     table: (v) => stdoutLines.push(stringify(v)),
   };
+
+  const beginTestPhase = () => {
+    stdoutLines.length = 0;
+  };
+
+  _activeRunError = (msg) => {
+    hadError = true;
+    stderrLines.push(String(msg));
+  };
+
   try {
     assertNoImports(code);
+    const wrappedTest = testCode ? `\n;__beginTestPhase();\n{\n${testCode}\n}` : '';
+    const fullSource = `${setupCode ? setupCode + '\n' : ''}${code}${wrappedTest}`;
     // Shadow network globals so user code can't make requests
-    const fn = new Function('console', 'fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', code);
-    fn(mockConsole, undefined, undefined, undefined, undefined);
+    const fn = new Function(
+      'console',
+      '__beginTestPhase',
+      'fetch',
+      'XMLHttpRequest',
+      'WebSocket',
+      'importScripts',
+      fullSource
+    );
+    fn(mockConsole, beginTestPhase, undefined, undefined, undefined, undefined);
   } catch (err) {
+    hadError = true;
     stderrLines.push(err instanceof Error ? err.name + ': ' + err.message : String(err));
   }
-  // Let queued async work run so its console output is captured before we report.
+
+  // Let queued async work run so its console output and async errors are captured before we report.
   await new Promise((resolve) => setTimeout(resolve, ASYNC_WAIT_MS));
-  return { stdoutLines, stderrLines };
+  _activeRunError = null;
+  return { stdoutLines, stderrLines, hadError };
 }
 
 self.onmessage = async function (e) {
-  const { type, code, referenceCode } = e.data;
+  const { type, code, referenceCode, setupCode, testCode } = e.data;
 
   if (type === 'check') {
-    const { stdoutLines: userLines } = await runCode(code);
-    const { stdoutLines: refLines } = await runCode(referenceCode);
-    const correct = normalizeLines(userLines) === normalizeLines(refLines);
+    const userRun = await runCode(code, setupCode, testCode);
+    const refRun = await runCode(referenceCode, setupCode, testCode);
+    const userOut = normalizeLines(userRun.stdoutLines);
+    const refOut = normalizeLines(refRun.stdoutLines);
+    const correct = !userRun.hadError && !refRun.hadError && refOut.length > 0 && userOut === refOut;
     self.postMessage({ type: 'check_result', correct });
     return;
   }
 
   if (type !== 'run') return;
 
-  const { stdoutLines, stderrLines } = await runCode(code);
+  const { stdoutLines, stderrLines } = await runCode(code, setupCode);
   self.postMessage({
     type: 'result',
     stdout: truncate(stdoutLines).join('\n'),

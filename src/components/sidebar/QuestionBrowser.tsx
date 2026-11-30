@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Tier, Question, QuestionStatus } from '@/lib/types';
-import { TIER_LABELS } from '@/lib/config';
+import { TIER_LABELS, TIER_COLOR_VAR } from '@/lib/config';
 import TierTabs from './TierTabs';
 import QuestionSearch from './QuestionSearch';
 import QuestionList from './QuestionList';
@@ -15,21 +15,43 @@ interface Props {
   selectedId: string;
   statuses: Record<string, QuestionStatus>;
   onSelect: (id: string) => void;
-  /** When true, renders full-width (no fixed w-72) — used inside the mobile Sheet */
+  /** When true, renders full-width (no fixed width) — used inside the mobile Sheet */
   fullWidth?: boolean;
   /** Controlled collapse state (desktop only) */
   isCollapsed?: boolean;
   onToggleCollapsed?: () => void;
 }
 
-export default function QuestionBrowser({ questions, selectedId, statuses, onSelect, fullWidth = false, isCollapsed = false, onToggleCollapsed }: Props) {
-  const [activeTier, setActiveTier] = useState<Tier>('simple');
+export default function QuestionBrowser({
+  questions,
+  selectedId,
+  statuses,
+  onSelect,
+  fullWidth = false,
+  isCollapsed = false,
+  onToggleCollapsed,
+}: Props) {
+  const selectedQuestion = useMemo(
+    () => questions.find((q) => q.id === selectedId),
+    [questions, selectedId]
+  );
+
+  const [activeTier, setActiveTier] = useState<Tier>(selectedQuestion?.tier ?? 'simple');
   const [searchQuery, setSearchQuery] = useState('');
+  const [onlyTodo, setOnlyTodo] = useState(false);
+
+  // Keep sidebar tier synced when user opens or steps into a question in another tier
+  useEffect(() => {
+    if (selectedQuestion?.tier) {
+      setActiveTier(selectedQuestion.tier);
+    }
+  }, [selectedQuestion?.tier]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.toLowerCase();
     return questions.filter((item) => {
       if (item.tier !== activeTier) return false;
+      if (onlyTodo && statuses[item.id] === 'solved') return false;
       if (
         q &&
         !item.question.toLowerCase().includes(q) &&
@@ -39,7 +61,7 @@ export default function QuestionBrowser({ questions, selectedId, statuses, onSel
         return false;
       return true;
     });
-  }, [activeTier, searchQuery, questions]);
+  }, [activeTier, onlyTodo, searchQuery, questions, statuses]);
 
   const handleTierChange = (tier: Tier) => {
     setActiveTier(tier);
@@ -60,46 +82,45 @@ export default function QuestionBrowser({ questions, selectedId, statuses, onSel
       className={cn(
         'flex h-full flex-col overflow-hidden bg-surface',
         !fullWidth && 'border-r border-line transition-[width] duration-200',
-        !fullWidth && (isCollapsed ? 'w-12' : 'w-72'),
+        !fullWidth && (isCollapsed ? 'w-12' : 'w-[272px]'),
         fullWidth && 'w-full'
       )}
     >
       {/* Header */}
       {!fullWidth && (
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-3">
           {!isCollapsed && (
-            <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[.14em] text-ink-3">
+            <span className="text-xs font-medium text-ink-2">
               Questions
             </span>
           )}
           <button
             onClick={onToggleCollapsed}
             className={cn(
-              'flex size-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink',
+              'flex size-7 items-center justify-center rounded-md text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink',
               isCollapsed && 'mx-auto'
             )}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="size-4" />
+              <PanelLeftOpen className="size-4" strokeWidth={1.5} />
             ) : (
-              <PanelLeftClose className="size-4" />
+              <PanelLeftClose className="size-4" strokeWidth={1.5} />
             )}
           </button>
         </div>
       )}
 
       {isCollapsed && !fullWidth ? (
-        /* Collapsed: icon strip */
-        <div className="flex flex-col items-center gap-0.5 overflow-y-auto px-1 pt-2">
+        <div className="flex flex-col items-center gap-1 overflow-y-auto px-1 pt-2">
           {tierQuestions.map((q) => (
             <button
               key={q.id}
               onClick={() => onSelect(q.id)}
               title={`${q.id} — ${q.topic}`}
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-                q.id === selectedId ? 'bg-blue-050' : 'hover:bg-surface-2'
+                'flex size-8 items-center justify-center rounded-md transition-colors duration-150',
+                q.id === selectedId ? 'bg-surface-2' : 'hover:bg-surface-2/60'
               )}
             >
               <StatusBadge status={statuses[q.id] ?? 'not_started'} iconOnly />
@@ -107,22 +128,38 @@ export default function QuestionBrowser({ questions, selectedId, statuses, onSel
           ))}
         </div>
       ) : (
-        /* Expanded: full browser */
         <>
           <TierTabs activeTier={activeTier} onTierChange={handleTierChange} questions={questions} />
 
-          {/* Tier progress */}
-          <div className="px-3 pt-2.5">
-            <div className="flex items-baseline justify-between pb-1.5">
-              <span className="text-[11.5px] text-ink-3">
-                {tierSolved} of {tierQuestions.length} solved · {TIER_LABELS[activeTier]}
+          {/* Tier progress + Todo toggle */}
+          <div className="px-3 pt-3">
+            <div className="flex items-center justify-between pb-1.5">
+              <span className="flex items-center gap-1.5 text-xs text-ink-2">
+                <span
+                  className="size-1.5 rounded-full"
+                  style={{ backgroundColor: TIER_COLOR_VAR[activeTier] }}
+                />
+                <span>{TIER_LABELS[activeTier]}</span>
+                <span className="font-mono text-[11px] tabular-nums text-ink-3">
+                  {tierSolved}/{tierQuestions.length}
+                </span>
               </span>
-              <span className="font-mono text-[10.5px] text-ink-3">{tierPct}%</span>
+              <button
+                onClick={() => setOnlyTodo((v) => !v)}
+                className={cn(
+                  'rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors duration-150',
+                  onlyTodo
+                    ? 'bg-surface-2 text-ink'
+                    : 'text-ink-3 hover:text-ink-2'
+                )}
+              >
+                {onlyTodo ? 'Unsolved' : 'All'}
+              </button>
             </div>
-            <div className="h-[4px] overflow-hidden rounded-full bg-surface-2">
+            <div className="h-1 overflow-hidden rounded-full bg-surface-2">
               <div
-                className="h-full rounded-full bg-green transition-[width] duration-500"
-                style={{ width: `${tierPct}%` }}
+                className="h-full rounded-full transition-[width] duration-300"
+                style={{ width: `${tierPct}%`, backgroundColor: TIER_COLOR_VAR[activeTier] }}
               />
             </div>
           </div>

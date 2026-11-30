@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { cn, formatTopic } from '@/lib/utils';
+import { formatTopic } from '@/lib/utils';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { TYPE_SHORT_LABELS } from '@/lib/config';
 import { splitPrompt } from '@/lib/questions';
@@ -14,69 +14,90 @@ interface Props {
 }
 
 /**
- * For fill_in_the_blank (blank template) and spot_the_bug (buggy code) the code is
- * pre-loaded into the editor (see HomeClient's savedCode), so the prompt shows only
- * the prose part. `codeInEditor` selects the matching hint below.
+ * Splits prompt prose from any embedded code block so prose renders in readable
+ * body type and code snippets render in monospace.
  */
-function promptText(question: Question): { text: string; codeInEditor: 'blanks' | 'bug' | null } {
-  if (question.type !== 'fill_in_the_blank' && question.type !== 'spot_the_bug') {
-    return { text: question.question, codeInEditor: null };
+function parsePromptDisplay(question: Question): {
+  prose: string;
+  codeBlock: string | null;
+  codeInEditor: 'blanks' | 'bug' | null;
+} {
+  if (question.type === 'fill_in_the_blank' || question.type === 'spot_the_bug') {
+    const { prose, code } = splitPrompt(question);
+    if (code) {
+      return {
+        prose,
+        codeBlock: null,
+        codeInEditor: question.type === 'spot_the_bug' ? 'bug' : 'blanks',
+      };
+    }
   }
-  const { prose, code } = splitPrompt(question);
-  if (!code) return { text: question.question, codeInEditor: null };
-  return { text: prose, codeInEditor: question.type === 'spot_the_bug' ? 'bug' : 'blanks' };
+
+  if (question.type === 'output_prediction' || question.type === 'what_is_the_result') {
+    const { prose, code } = splitPrompt(question);
+    if (code) {
+      return { prose, codeBlock: code, codeInEditor: null };
+    }
+  }
+
+  return { prose: question.question, codeBlock: null, codeInEditor: null };
 }
 
 export default function QuestionDetail({ question, open, onOpenChange }: Props) {
   if (!question) {
     return (
       <div className="border-b border-line bg-surface px-4 py-3 text-sm text-ink-2">
-        Select a question to begin.
+        Select a question to begin
       </div>
     );
   }
 
-  const prompt = promptText(question);
+  const { prose, codeBlock, codeInEditor } = parsePromptDisplay(question);
 
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
       <div className="border-b border-line bg-surface">
-        <CollapsibleTrigger className="flex w-full items-start justify-between gap-2 px-4 py-3 text-left hover:bg-surface-2/60">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-surface-2 px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
-                {TYPE_SHORT_LABELS[question.type] ?? question.type}
-              </span>
-              <span className="rounded-lg bg-surface-2 px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
-                {formatTopic(question.topic)}
-              </span>
-            </div>
-            {/* One-line preview only while collapsed — the expanded body below shows the full question */}
+        <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-2/50">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2">
+              {TYPE_SHORT_LABELS[question.type] ?? question.type}
+            </span>
+            <span className="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2">
+              {formatTopic(question.topic)}
+            </span>
             {!open && (
-              <p className="line-clamp-1 text-sm font-medium leading-snug text-ink-2">
-                {question.question.split('\n')[0]}
+              <p className="min-w-0 truncate text-sm text-ink-2">
+                {prose.split('\n')[0]}
               </p>
             )}
           </div>
-          <span className="mt-0.5 shrink-0 text-ink-3">
-            {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+          <span className="shrink-0 text-ink-3">
+            {open ? (
+              <ChevronDown className="size-4" strokeWidth={1.5} />
+            ) : (
+              <ChevronRight className="size-4" strokeWidth={1.5} />
+            )}
           </span>
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <div className="px-4 pb-3.5">
-            <pre className="whitespace-pre-wrap rounded-xl bg-code-bg p-3.5 font-mono text-xs leading-relaxed text-code-ink">
-              {prompt.text}
-            </pre>
-            {prompt.codeInEditor === 'blanks' && (
-              <p className="mt-2 text-[12px] text-ink-3">
-                Fill in the <span className="font-mono text-copper">___</span> blanks directly in
-                the code editor below.
+          <div className="space-y-3 px-4 pb-4 pt-1">
+            <p className="max-w-3xl whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink">
+              {prose}
+            </p>
+            {codeBlock && (
+              <pre className="max-w-3xl overflow-x-auto whitespace-pre-wrap rounded-lg border border-line bg-code-bg p-3.5 font-mono text-[13px] leading-relaxed text-code-ink">
+                {codeBlock}
+              </pre>
+            )}
+            {codeInEditor === 'blanks' && (
+              <p className="text-xs text-ink-3">
+                Fill in the <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-copper">___</code> blanks in the editor below.
               </p>
             )}
-            {prompt.codeInEditor === 'bug' && (
-              <p className="mt-2 text-[12px] text-ink-3">
-                Find and fix the bug directly in the code editor below.
+            {codeInEditor === 'bug' && (
+              <p className="text-xs text-ink-3">
+                Find and fix the bug in the editor below.
               </p>
             )}
           </div>

@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Moon, Sun, Search, Trophy } from 'lucide-react';
+import { ArrowRight, Flame, Moon, Search, Sun, Trophy } from 'lucide-react';
 import type { Question, Tier, QuestionStatus, QuestionType } from '@/lib/types';
 import type { CurrentUser } from '@/lib/auth/user';
 import type { QuestionStats } from '@/lib/tracking';
@@ -18,38 +17,26 @@ import {
   LANGUAGES,
   SUPPORTED_LANGS,
 } from '@/lib/config';
+import { formatTopic } from '@/lib/utils';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { Logo } from '@/components/brand/Logo';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { GuestBanner } from '@/components/auth/GuestBanner';
+import StatusBadge from '@/components/sidebar/StatusBadge';
 
 const STATUS_FILTERS: { value: QuestionStatus | null; label: string }[] = [
-  { value: null, label: 'All status' },
-  { value: 'not_started', label: 'Not started' },
+  { value: null, label: 'All' },
+  { value: 'not_started', label: 'Todo' },
   { value: 'attempted', label: 'Attempted' },
   { value: 'solved', label: 'Solved' },
 ];
 
 const TYPE_FILTERS: { value: QuestionType; label: string }[] = [
-  { value: 'write_the_code', label: 'Write the code' },
-  { value: 'fill_in_the_blank', label: 'Fill the blank' },
+  { value: 'write_the_code', label: 'Write code' },
+  { value: 'fill_in_the_blank', label: 'Fill blank' },
   { value: 'output_prediction', label: 'Predict output' },
   { value: 'spot_the_bug', label: 'Spot the bug' },
 ];
-
-const STATUS_META: Record<QuestionStatus, { icon: string; cls: string }> = {
-  solved: { icon: '✓', cls: 'text-green bg-green-100' },
-  attempted: { icon: '◐', cls: 'text-copper bg-copper-100' },
-  skipped: { icon: '○', cls: 'text-ink-3 bg-surface-2' },
-  not_started: { icon: '○', cls: 'text-ink-3 bg-surface-2' },
-};
-
-const STATUS_LABEL: Record<QuestionStatus, string> = {
-  solved: 'Solved',
-  attempted: 'Attempted',
-  skipped: 'Skipped',
-  not_started: 'Not started',
-};
 
 interface Props {
   questions: Question[];
@@ -60,10 +47,6 @@ interface Props {
   serverStatuses?: Record<string, QuestionStatus>;
 }
 
-function formatCount(n: number): string {
-  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
-}
-
 export default function DashboardClient({
   questions,
   lang = 'python',
@@ -72,7 +55,6 @@ export default function DashboardClient({
   stats = {},
   serverStatuses = {},
 }: Props) {
-  const router = useRouter();
   const { isDark, toggle: toggleTheme } = useTheme();
   const [activeTier, setActiveTier] = useState<Tier>('simple');
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
@@ -83,8 +65,6 @@ export default function DashboardClient({
   const [resume, setResume] = useState<{ questionId: string } | null>(null);
 
   useEffect(() => {
-    // Logged in: guest data (progress, attempts, saved code) is wiped — the
-    // account's progress lives server-side. Guests keep using localStorage.
     if (user) {
       clearGuestData();
     } else {
@@ -99,7 +79,7 @@ export default function DashboardClient({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const langLabel = LANGUAGES.find((l) => l.slug === lang)?.label.replace('🐍 ', '') ?? lang;
+  const langLabel = LANGUAGES.find((l) => l.slug === lang)?.label ?? lang;
 
   const tierData = useMemo(
     () =>
@@ -131,7 +111,11 @@ export default function DashboardClient({
         if (statusFilter && (statuses[q.id] ?? 'not_started') !== statusFilter) return false;
         if (search) {
           const s = search.toLowerCase();
-          if (!q.question.toLowerCase().includes(s) && !q.id.toLowerCase().includes(s))
+          if (
+            !q.question.toLowerCase().includes(s) &&
+            !q.id.toLowerCase().includes(s) &&
+            !q.topic.toLowerCase().includes(s)
+          )
             return false;
         }
         return true;
@@ -143,26 +127,41 @@ export default function DashboardClient({
   const overallPct = questions.length ? Math.round((totalSolved / questions.length) * 100) : 0;
   const hasFilters = activeTopic !== null || statusFilter !== null || typeFilter !== null || search !== '';
   const resumeQuestion = resume ? questions.find((q) => q.id === resume.questionId) : null;
+  const nextUnsolved = useMemo(
+    () =>
+      questions.find((q) => q.tier === activeTier && statuses[q.id] !== 'solved') ??
+      questions.find((q) => statuses[q.id] !== 'solved') ??
+      questions[0] ??
+      null,
+    [questions, activeTier, statuses]
+  );
+
+  const clearFilters = () => {
+    setActiveTopic(null);
+    setStatusFilter(null);
+    setTypeFilter(null);
+    setSearch('');
+  };
 
   return (
     <div className="pp-screen min-h-[100dvh] bg-background text-foreground">
-      {/* ── Top bar ── */}
-      <header className="sticky top-0 z-40 border-b border-line bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2.5 md:px-7">
+      {/* Top bar */}
+      <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4 md:px-8">
           <Link href="/" className="shrink-0">
             <Logo />
           </Link>
 
-          <nav className="ml-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {LANGUAGES.map(({ slug, label, live }) =>
               live ? (
                 <Link
                   key={slug}
                   href={`/${slug}`}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium ${
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     lang === slug
-                      ? 'bg-blue-050 font-semibold text-blue'
-                      : 'text-ink-2 hover:bg-surface-2 hover:text-ink'
+                      ? 'bg-surface-2 text-ink'
+                      : 'text-ink-2 hover:bg-surface-2/60 hover:text-ink'
                   }`}
                 >
                   {label}
@@ -170,69 +169,89 @@ export default function DashboardClient({
               ) : (
                 <span
                   key={slug}
-                  className="shrink-0 rounded-full px-3 py-1.5 text-[13px] text-ink-3"
+                  className="shrink-0 px-3 py-1.5 text-[13px] text-ink-3"
                 >
-                  {label} · soon
+                  {label}
                 </span>
               )
             )}
           </nav>
 
-          <Link
-            href="/leaderboard"
-            className="hidden shrink-0 items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:text-blue sm:flex"
-          >
-            <Trophy className="size-4" />
-            Leaderboard
-          </Link>
-          <button
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="grid size-8 shrink-0 place-items-center rounded-[9px] border border-line bg-surface text-ink-2 hover:text-ink"
-          >
-            {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
-          <UserMenu user={user} />
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/leaderboard"
+              className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink sm:inline-flex"
+            >
+              <Trophy className="size-4" strokeWidth={1.5} />
+              Leaderboard
+            </Link>
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+            >
+              {isDark ? (
+                <Sun className="size-4" strokeWidth={1.5} />
+              ) : (
+                <Moon className="size-4" strokeWidth={1.5} />
+              )}
+            </button>
+            <UserMenu user={user} />
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1200px] px-4 pb-24 md:px-7">
+      <main className="mx-auto max-w-[1280px] px-4 pb-20 md:px-8">
         {!SUPPORTED_LANGS.has(lang) || dbError ? (
           <div className="flex min-h-[60vh] items-center justify-center">
             {dbError ? (
               <div className="space-y-2 text-center">
-                <p className="font-heading text-lg font-semibold">Database not ready</p>
+                <p className="text-lg font-medium text-ink">Database not ready</p>
                 <p className="text-sm text-ink-2">{dbError}</p>
               </div>
             ) : (
               <div className="space-y-2 text-center">
-                <p className="font-heading text-2xl font-bold">
-                  {LANGUAGES.find((l) => l.slug === lang)?.label ?? lang} — Coming soon
+                <p className="text-2xl font-medium text-ink">
+                  {langLabel} — Coming soon
                 </p>
-                <p className="text-sm text-ink-2">We&apos;re working on it.</p>
+                <p className="text-sm text-ink-2">Exercises for this track are not published yet.</p>
               </div>
             )}
           </div>
         ) : (
           <>
             {!user && (
-              <div className="mt-4">
+              <div className="mt-6">
                 <GuestBanner />
               </div>
             )}
 
-            {/* ── Heading ── */}
-            <div className="mt-7 mb-5">
-              <h1 className="font-heading text-[26px] font-bold tracking-[-0.01em]">
-                Your {langLabel} journey
-              </h1>
-              <p className="mt-1 text-[14px] text-ink-2">
-                {totalSolved} of {questions.length} solved · pick a tier and keep climbing.
-              </p>
+            {/* Page header */}
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="text-[28px] font-medium leading-tight tracking-[-0.015em] text-ink">
+                  {langLabel} problems
+                </h1>
+                <p className="mt-1 text-sm text-ink-2 tabular-nums">
+                  {totalSolved} of {questions.length} solved
+                </p>
+              </div>
+
+              {(resumeQuestion ?? nextUnsolved) && (
+                <Link
+                  href={`/compiler/${(resumeQuestion ?? nextUnsolved)!.id}`}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors duration-150 hover:opacity-90"
+                >
+                  <span>
+                    {resumeQuestion ? `Resume ${resumeQuestion.id}` : `Start ${nextUnsolved!.id}`}
+                  </span>
+                  <ArrowRight className="size-4" strokeWidth={1.5} />
+                </Link>
+              )}
             </div>
 
-            {/* ── Tier cards ── */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {/* Tier selector */}
+            <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
               {tierData.map(({ tier, total, solved, pct }) => {
                 const selected = activeTier === tier;
                 const color = TIER_COLOR_VAR[tier];
@@ -243,213 +262,170 @@ export default function DashboardClient({
                       setActiveTier(tier);
                       setActiveTopic(null);
                     }}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl border bg-surface p-3 text-center hover:-translate-y-0.5 md:flex-row md:gap-3 md:p-3.5 md:text-left"
-                    style={{
-                      borderColor: selected ? color : 'var(--line)',
-                      borderWidth: 1.5,
-                      boxShadow: selected ? 'var(--shadow)' : 'var(--shadow-sm)',
-                    }}
+                    className={`flex flex-col gap-2.5 rounded-xl border p-4 text-left transition-colors duration-150 ${
+                      selected
+                        ? 'border-line-2 bg-surface shadow-[var(--shadow-sm)]'
+                        : 'border-line bg-surface/60 hover:bg-surface'
+                    }`}
                   >
-                    <ProgressRing size={44} stroke={5} pct={pct} color={color} />
-                    <span className="min-w-0 max-w-full">
-                      <span
-                        className="block truncate font-heading text-[13.5px] font-bold md:text-[15px]"
-                        style={{ color: selected ? color : 'var(--ink)' }}
-                      >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                        <span
+                          className="size-2 rounded-full"
+                          style={{ backgroundColor: color }}
+                        />
                         <span className="md:hidden">{TIER_SHORT_LABELS[tier]}</span>
                         <span className="hidden md:inline">{TIER_LABELS[tier]}</span>
                       </span>
-                      <span className="block whitespace-nowrap font-mono text-[10.5px] text-ink-3 md:text-[11px]">
-                        {solved}/{total} solved
+                      <span className="font-mono text-xs tabular-nums text-ink-3">
+                        {solved}/{total}
                       </span>
-                    </span>
+                    </div>
+                    <div className="h-1 overflow-hidden rounded-full bg-surface-2">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-300"
+                        style={{ width: `${pct}%`, backgroundColor: color }}
+                      />
+                    </div>
                   </button>
                 );
               })}
             </div>
 
-            {/* ── Mobile progress summary (right rail is desktop-only) ── */}
-            <div className="mt-4 flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-sm)] lg:hidden">
-              <ProgressRing size={56} stroke={6} pct={overallPct} color="var(--blue)">
-                <span className="font-mono text-[12px] font-bold">{overallPct}%</span>
+            {/* Mobile compact progress strip */}
+            <div className="mt-4 flex items-center gap-4 rounded-xl border border-line bg-surface p-4 lg:hidden">
+              <ProgressRing size={48} stroke={4} pct={overallPct} color="var(--copper)">
+                <span className="font-mono text-[11px] font-medium tabular-nums">{overallPct}%</span>
               </ProgressRing>
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold">
+                <p className="text-sm font-medium tabular-nums text-ink">
                   {totalSolved} / {questions.length} solved
                 </p>
                 {user ? (
-                  <p className="text-[12px] text-ink-3">
-                    🔥 {user.currentStreak}-day streak · best {user.bestStreak}
+                  <p className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-ink-3">
+                    <Flame className="size-3.5 text-copper" strokeWidth={1.5} />
+                    {user.currentStreak}-day streak · best {user.bestStreak}
                   </p>
                 ) : (
-                  <p className="text-[12px] text-ink-3">progress saved on this device</p>
+                  <p className="mt-0.5 text-xs text-ink-3">Saved on this device</p>
                 )}
               </div>
-              {resumeQuestion && (
-                <Link
-                  href={`/compiler/${resumeQuestion.id}`}
-                  className="shrink-0 rounded-[9px] bg-copper px-3 py-1.5 text-[12.5px] font-semibold text-white hover:-translate-y-px"
-                >
-                  Continue →
-                </Link>
-              )}
             </div>
 
-            {/* ── Main grid ── */}
-            <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-              {/* Left: filters + question list */}
+            {/* Main content + right rail */}
+            <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_272px]">
+              {/* Left: filter bar + problem list */}
               <div className="min-w-0">
-                {/* Filter bar */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex min-w-44 flex-1 items-center gap-2 rounded-[10px] border-[1.5px] border-line-2 bg-surface px-3 py-2 text-[13px] focus-within:border-copper focus-within:shadow-[0_0_0_3px_var(--copper-050)]">
-                    <Search className="size-4 shrink-0 text-ink-3" />
+                  <label className="flex h-9 min-w-44 flex-1 items-center gap-2 rounded-lg border border-line-2 bg-surface px-3 text-[13px] transition-colors duration-150 focus-within:border-copper">
+                    <Search className="size-4 shrink-0 text-ink-3" strokeWidth={1.5} />
                     <input
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search questions…"
-                      className="w-full bg-transparent outline-none placeholder:text-ink-3"
+                      placeholder="Search"
+                      className="w-full bg-transparent text-ink outline-none placeholder:text-ink-3"
                     />
                   </label>
-                  {STATUS_FILTERS.map(({ value, label }) => (
-                    <button
-                      key={label}
-                      onClick={() => setStatusFilter(value)}
-                      className={`shrink-0 rounded-full border-[1.5px] px-3 py-1.5 text-[12.5px] font-medium ${
-                        statusFilter === value
-                          ? 'border-blue bg-blue-050 text-blue'
-                          : 'border-line-2 text-ink-2 hover:border-blue/50'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
 
-                {/* Topic chips */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => setActiveTopic(null)}
-                    className={`rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-medium ${
-                      activeTopic === null
-                        ? 'border-blue bg-blue-050 text-blue'
-                        : 'border-line-2 text-ink-2 hover:border-blue/50'
-                    }`}
+                  <div className="flex h-9 items-center gap-0.5 rounded-lg border border-line bg-surface-2 p-1">
+                    {STATUS_FILTERS.map(({ value, label }) => (
+                      <button
+                        key={label}
+                        onClick={() => setStatusFilter(value)}
+                        className={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ${
+                          statusFilter === value
+                            ? 'bg-surface text-ink shadow-[var(--shadow-sm)]'
+                            : 'text-ink-2 hover:text-ink'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <select
+                    aria-label="Filter by topic"
+                    value={activeTopic ?? ''}
+                    onChange={(e) => setActiveTopic(e.target.value || null)}
+                    className="h-9 rounded-lg border border-line-2 bg-surface px-2.5 text-xs font-medium text-ink-2 outline-none transition-colors duration-150 focus:border-copper"
                   >
-                    All
-                  </button>
-                  {topics.map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setActiveTopic(t === activeTopic ? null : t)}
-                      className={`rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-medium ${
-                        activeTopic === t
-                          ? 'border-blue bg-blue-050 text-blue'
-                          : 'border-line-2 text-ink-2 hover:border-blue/50'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
+                    <option value="">All topics</option>
+                    {topics.map((t) => (
+                      <option key={t} value={t}>
+                        {formatTopic(t)}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Filter by type"
+                    value={typeFilter ?? ''}
+                    onChange={(e) => setTypeFilter((e.target.value as QuestionType) || null)}
+                    className="h-9 rounded-lg border border-line-2 bg-surface px-2.5 text-xs font-medium text-ink-2 outline-none transition-colors duration-150 focus:border-copper"
+                  >
+                    <option value="">All types</option>
+                    {TYPE_FILTERS.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+
                   {hasFilters && (
                     <button
-                      onClick={() => {
-                        setActiveTopic(null);
-                        setStatusFilter(null);
-                        setTypeFilter(null);
-                        setSearch('');
-                      }}
-                      className="text-[12.5px] font-semibold text-copper hover:text-copper-600"
+                      onClick={clearFilters}
+                      className="h-9 px-2 text-xs font-medium text-copper transition-colors duration-150 hover:text-copper-600"
                     >
-                      Clear all ✕
+                      Clear
                     </button>
                   )}
                 </div>
 
-                {/* Type chips */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => setTypeFilter(null)}
-                    className={`rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-medium ${
-                      typeFilter === null
-                        ? 'border-blue bg-blue-050 text-blue'
-                        : 'border-line-2 text-ink-2 hover:border-blue/50'
-                    }`}
-                  >
-                    All types
-                  </button>
-                  {TYPE_FILTERS.map(({ value, label }) => (
-                    <button
-                      key={value}
-                      onClick={() => setTypeFilter(value === typeFilter ? null : value)}
-                      className={`rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-medium ${
-                        typeFilter === value
-                          ? 'border-blue bg-blue-050 text-blue'
-                          : 'border-line-2 text-ink-2 hover:border-blue/50'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Question cards */}
-                <div className="mt-4 flex flex-col gap-[11px]">
-                  {filtered.map((q) => {
-                    const status = statuses[q.id] ?? 'not_started';
-                    const meta = STATUS_META[status];
-                    const st = stats[q.id];
-                    return (
-                      <button
-                        key={q.id}
-                        onClick={() => router.push(`/compiler/${q.id}`)}
-                        className="group rounded-[14px] border border-line bg-surface p-4 text-left shadow-[var(--shadow-sm)] hover:-translate-y-[3px] hover:border-blue hover:shadow-[var(--shadow)]"
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[12px] font-semibold text-blue">
-                            {q.id}
-                          </span>
-                          <span className="rounded-lg bg-surface-2 px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
-                            {TYPE_SHORT_LABELS[q.type] ?? q.type}
-                          </span>
-                          <span className="rounded-lg bg-surface-2 px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
-                            {q.topic}
-                          </span>
-                          <span
-                            className={`ml-auto flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10.5px] font-semibold ${meta.cls}`}
-                          >
-                            {meta.icon} {STATUS_LABEL[status]}
-                          </span>
-                        </div>
-                        <p className="mt-2 line-clamp-2 text-[14.5px] font-medium leading-snug">
-                          {q.question}
-                        </p>
-                        {st && st.attempts > 0 && (
-                          <p className="mt-2 font-mono text-[11px] text-ink-3">
-                            {st.solveRate}% solve rate · {formatCount(st.attempts)} attempts
-                          </p>
-                        )}
-                      </button>
-                    );
-                  })}
-
-                  {filtered.length === 0 && (
-                    <div className="rounded-2xl border-2 border-dashed border-line-2 py-12 text-center">
-                      <p className="text-[32px]">🔍</p>
-                      <p className="mt-2 font-heading text-[17px] font-bold">No questions match</p>
-                      <p className="mt-1 text-[13px] text-ink-2">
-                        Try clearing your filters to see everything.
+                {/* Problem table/list */}
+                <div className="mt-4 overflow-hidden rounded-xl border border-line bg-surface">
+                  {filtered.length === 0 ? (
+                    <div className="px-6 py-12 text-center">
+                      <p className="text-sm font-medium text-ink">No matching questions</p>
+                      <p className="mt-1 text-xs text-ink-3">
+                        Adjust your search or filter selections.
                       </p>
                       <button
-                        onClick={() => {
-                          setActiveTopic(null);
-                          setStatusFilter(null);
-                          setTypeFilter(null);
-                          setSearch('');
-                        }}
-                        className="mt-4 rounded-[9px] bg-blue px-4 py-2 text-[13px] font-semibold text-on-blue hover:bg-blue-600"
+                        onClick={clearFilters}
+                        className="mt-4 h-8 rounded-lg border border-line-2 px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
                       >
-                        Clear filters
+                        Reset filters
                       </button>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-line">
+                      {filtered.map((q) => {
+                        const status = statuses[q.id] ?? 'not_started';
+                        const st = stats[q.id];
+                        return (
+                          <Link
+                            key={q.id}
+                            href={`/compiler/${q.id}`}
+                            className="group flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/50"
+                          >
+                            <StatusBadge status={status} iconOnly className="w-4 shrink-0 justify-center" />
+                            <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-ink-3 group-hover:text-copper">
+                              {q.id}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                              {q.question.split('\n')[0]}
+                            </span>
+                            <span className="hidden shrink-0 text-xs text-ink-3 md:inline">
+                              {formatTopic(q.topic)}
+                            </span>
+                            <span className="hidden w-24 shrink-0 text-right text-xs text-ink-3 sm:inline">
+                              {TYPE_SHORT_LABELS[q.type] ?? q.type}
+                            </span>
+                            <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-ink-3">
+                              {st && st.attempts > 0 ? `${st.solveRate}%` : '—'}
+                            </span>
+                          </Link>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -457,66 +433,57 @@ export default function DashboardClient({
 
               {/* Right rail */}
               <aside className="hidden lg:block">
-                <div className="sticky top-20 flex flex-col gap-3.5">
-                  {/* Overall progress */}
-                  <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
-                    <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
-                      Overall progress
-                    </p>
-                    <div className="mt-4 grid place-items-center">
-                      <ProgressRing size={128} stroke={12} pct={overallPct} color="var(--blue)">
-                        <span className="text-center">
-                          <span className="block font-mono text-[26px] font-bold leading-none">
-                            {totalSolved}
-                          </span>
-                          <span className="font-mono text-[12px] text-ink-3">
-                            / {questions.length}
-                          </span>
+                <div className="sticky top-20 flex flex-col gap-4">
+                  <div className="rounded-xl border border-line bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-3">Overall progress</p>
+                    <div className="mt-4 flex items-center gap-4">
+                      <ProgressRing size={64} stroke={5} pct={overallPct} color="var(--copper)">
+                        <span className="font-mono text-xs font-medium tabular-nums text-ink">
+                          {overallPct}%
                         </span>
                       </ProgressRing>
+                      <div>
+                        <p className="font-mono text-xl font-medium tabular-nums text-ink">
+                          {totalSolved}
+                          <span className="text-sm text-ink-3"> / {questions.length}</span>
+                        </p>
+                        <p className="text-xs text-ink-3">Problems solved</p>
+                      </div>
                     </div>
-                    <p className="mt-3 text-center text-[12.5px] text-ink-3">
-                      {overallPct}% complete
-                    </p>
                   </div>
 
-                  {/* Streak */}
                   {user && (
-                    <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
-                      <span className="font-heading text-[30px] font-bold text-copper">
-                        🔥{user.currentStreak}
+                    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-5">
+                      <span className="grid size-9 place-items-center rounded-lg bg-copper-050 text-copper">
+                        <Flame className="size-4" strokeWidth={1.5} />
                       </span>
-                      <span>
-                        <span className="block text-[14px] font-semibold">day streak</span>
-                        <span className="text-[12px] text-ink-3">
-                          Best: {user.bestStreak} days
-                        </span>
-                      </span>
+                      <div>
+                        <p className="font-mono text-lg font-medium tabular-nums leading-none text-ink">
+                          {user.currentStreak} day{user.currentStreak === 1 ? '' : 's'}
+                        </p>
+                        <p className="mt-1 text-xs tabular-nums text-ink-3">
+                          Best streak: {user.bestStreak}
+                        </p>
+                      </div>
                     </div>
                   )}
 
-                  {/* Solved by tier */}
-                  <div className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)]">
-                    <p className="font-mono text-[11px] uppercase tracking-[.12em] text-ink-3">
-                      Solved by tier
-                    </p>
-                    <div className="mt-4 flex flex-col gap-3.5">
+                  <div className="rounded-xl border border-line bg-surface p-5">
+                    <p className="text-xs font-medium text-ink-3">By difficulty</p>
+                    <div className="mt-4 flex flex-col gap-3">
                       {tierData.map(({ tier, total, solved, pct }) => (
                         <div key={tier}>
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <span
-                              className="text-[12.5px] font-semibold"
-                              style={{ color: TIER_COLOR_VAR[tier] }}
-                            >
+                          <div className="mb-1.5 flex items-center justify-between text-xs">
+                            <span className="font-medium text-ink-2">
                               {TIER_LABELS[tier]}
                             </span>
-                            <span className="font-mono text-[11px] text-ink-3">
+                            <span className="font-mono tabular-nums text-ink-3">
                               {solved}/{total}
                             </span>
                           </div>
-                          <div className="h-[7px] overflow-hidden rounded bg-surface-2">
+                          <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                             <div
-                              className="h-full origin-left rounded animate-[pp-bar_1s_ease_both]"
+                              className="h-full rounded-full transition-[width] duration-300"
                               style={{
                                 width: `${pct}%`,
                                 backgroundColor: TIER_COLOR_VAR[tier],
@@ -527,24 +494,6 @@ export default function DashboardClient({
                       ))}
                     </div>
                   </div>
-
-                  {/* Resume last */}
-                  {resumeQuestion && (
-                    <Link
-                      href={`/compiler/${resumeQuestion.id}`}
-                      className="block rounded-2xl border border-copper/35 bg-copper-050 p-5 hover:-translate-y-0.5 hover:shadow-[var(--shadow)]"
-                    >
-                      <p className="font-mono text-[11px] uppercase tracking-[.12em] text-copper">
-                        Resume last
-                      </p>
-                      <p className="mt-2 truncate text-[14px] font-semibold">
-                        {resumeQuestion.id} · {resumeQuestion.topic}
-                      </p>
-                      <span className="mt-3 block rounded-[9px] bg-copper py-2 text-center text-[13px] font-semibold text-white">
-                        Continue →
-                      </span>
-                    </Link>
-                  )}
                 </div>
               </aside>
             </div>

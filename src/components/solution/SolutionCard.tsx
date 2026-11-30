@@ -1,4 +1,4 @@
-import { CheckCircle2, RotateCcw, ArrowRight } from 'lucide-react';
+import { Check, RotateCcw, ArrowRight } from 'lucide-react';
 import type { Question } from '@/lib/types';
 import { AUTO_CHECK_TYPES } from '@/lib/config';
 
@@ -18,14 +18,13 @@ export default function SolutionCard({
   const isCodeAnswer = !AUTO_CHECK_TYPES.has(question.type);
 
   return (
-    <div className="px-4 py-3.5 animate-[pp-slideup_.3s_ease_both]">
-      <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-copper">
+    <div className="px-4 py-4 animate-[pp-slideup_.2s_cubic-bezier(0.22,1,0.36,1)_both]">
+      <p className="mb-3 text-xs font-medium text-copper">
         Solution
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Answer code card */}
-        <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl bg-code-bg p-4 font-mono text-xs leading-relaxed text-[#c3e88d]">
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-code-bg p-3.5 font-mono text-xs leading-relaxed text-code-ink">
           {question.answer}
           {question.alternative_answer && (
             <>
@@ -37,38 +36,37 @@ export default function SolutionCard({
           )}
         </pre>
 
-        {/* Explanation + actions */}
-        <div className="flex flex-col">
-          {question.explanation && (
-            <p className="flex-1 text-[13.5px] leading-relaxed text-ink-2">
+        <div className="flex flex-col justify-between gap-4">
+          {question.explanation ? (
+            <p className="text-[13.5px] leading-relaxed text-ink-2">
               {question.explanation}
             </p>
+          ) : (
+            <span />
           )}
-          <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={onTryAgain}
-              className="flex items-center justify-center gap-1.5 rounded-[9px] border-[1.5px] border-line-2 px-2 py-2 text-[13px] font-semibold text-ink-2 hover:border-blue hover:text-blue"
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-line-2 px-3 text-[13px] font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
             >
-              <RotateCcw className="size-3.5" />
+              <RotateCcw className="size-3.5" strokeWidth={1.5} />
               Try again
             </button>
-            {isCodeAnswer ? (
+            {isCodeAnswer && (
               <button
                 onClick={onMarkSolved}
-                className="flex items-center justify-center gap-1.5 rounded-[9px] bg-green px-2 py-2 text-[13px] font-semibold text-white hover:opacity-90"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-line-2 px-3 text-[13px] font-medium text-green transition-colors duration-150 hover:bg-green-100"
               >
-                <CheckCircle2 className="size-3.5" />
+                <Check className="size-3.5" strokeWidth={1.5} />
                 Mark solved
               </button>
-            ) : (
-              <span />
             )}
             <button
               onClick={onNextQuestion}
-              className="flex items-center justify-center gap-1.5 rounded-[9px] bg-blue px-2 py-2 text-[13px] font-semibold text-on-blue hover:bg-blue-600"
+              className="ml-auto flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-colors duration-150 hover:opacity-90"
             >
               Next
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>

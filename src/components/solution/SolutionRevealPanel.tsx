@@ -26,7 +26,6 @@ export default function SolutionRevealPanel({
 }: Props) {
   const [revealed, setRevealed] = useState(false);
 
-  // Reset revealed state when question changes
   useEffect(() => {
     setRevealed(false);
   }, [question?.id]);
@@ -35,11 +34,10 @@ export default function SolutionRevealPanel({
 
   const unlocked = !revealed && attemptCount >= MAX_ATTEMPTS;
 
-  // Hidden until the user has at least one attempt, or unlocked after max attempts
   if (!revealed && !unlocked && attemptCount === 0) return null;
 
   return (
-    <div className="overflow-hidden border-t border-copper/25 bg-copper-050 transition-all duration-300">
+    <div className="overflow-hidden border-t border-line bg-surface">
       {!revealed && !unlocked && attemptCount > 0 && (
         <AttemptsCounter attemptCount={attemptCount} />
       )}

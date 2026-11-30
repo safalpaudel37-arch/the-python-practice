@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Keyboard, Menu, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Keyboard, Menu, Moon, Sun } from 'lucide-react';
 import { RunSubmitButtons } from '@/components/RunSubmitButtons';
 import HintButton from '@/components/solution/HintButton';
 import { Logo } from '@/components/brand/Logo';
 import { UserMenu } from '@/components/auth/UserMenu';
-import { TIER_LABELS } from '@/lib/config';
+import { TIER_COLOR_VAR, TIER_LABELS } from '@/lib/config';
 import type { Question, QuestionStatus } from '@/lib/types';
 import type { CurrentUser } from '@/lib/auth/user';
 import type { WrongAttemptContext } from '@/components/Compiler';
@@ -23,6 +23,11 @@ interface Props {
   onRun: () => void;
   onSubmit: () => void;
   onShowShortcuts: () => void;
+  onPrevQuestion?: () => void;
+  onNextQuestion?: () => void;
+  hasPrev?: boolean;
+  hasNext?: boolean;
+  tierPosition?: { index: number; total: number } | null;
   isRunning: boolean;
   isLoading: boolean;
   canSubmit: boolean;
@@ -41,6 +46,11 @@ export default function AppHeader({
   onRun,
   onSubmit,
   onShowShortcuts,
+  onPrevQuestion,
+  onNextQuestion,
+  hasPrev = false,
+  hasNext = false,
+  tierPosition = null,
   isRunning,
   isLoading,
   canSubmit,
@@ -55,44 +65,86 @@ export default function AppHeader({
   const backHref = `/${question?.language ?? 'python'}`;
 
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-3 py-2">
-      {/* Left: back / mobile menu + brand + context badge */}
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
+      {/* Left: navigation + context */}
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {showBackButton ? (
           <Link
             href={backHref}
-            aria-label="Back to dashboard"
-            className="grid size-[30px] shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink-2 hover:border-blue hover:text-blue"
+            aria-label="Back to questions"
+            className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-background text-ink-2 transition-colors duration-150 hover:text-ink"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4" strokeWidth={1.5} />
           </Link>
         ) : (
           <button
             onClick={onMobileMenuOpen}
-            className="grid size-[30px] shrink-0 place-items-center rounded-lg border border-line text-ink-2 lg:hidden"
+            className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-ink-2 transition-colors duration-150 hover:text-ink lg:hidden"
             aria-label="Open question browser"
           >
-            <Menu className="size-4" />
+            <Menu className="size-4" strokeWidth={1.5} />
           </button>
         )}
+
         <Link href="/" className="hidden shrink-0 sm:block">
-          <Logo />
+          <Logo compact />
         </Link>
+
         {question && (
-          <span className="truncate rounded-lg bg-blue-050 px-2.5 py-1 font-mono text-[11.5px] font-semibold text-blue">
-            {question.id} · {TIER_LABELS[question.tier]}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="h-4 w-px bg-line hidden sm:block" />
+            <span className="font-mono text-xs font-medium tabular-nums text-ink">
+              {question.id}
+            </span>
+            <span className="hidden items-center gap-1.5 text-xs text-ink-2 sm:inline-flex">
+              <span
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: TIER_COLOR_VAR[question.tier] }}
+              />
+              {TIER_LABELS[question.tier]}
+            </span>
+          </div>
         )}
+
+        {/* Question stepper */}
+        {(onPrevQuestion || onNextQuestion) && (
+          <div className="ml-1 flex items-center gap-1">
+            <button
+              onClick={onPrevQuestion}
+              disabled={!hasPrev}
+              title="Previous question (Ctrl/Cmd + Left)"
+              aria-label="Previous question"
+              className="grid size-7 place-items-center rounded-md border border-line text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="size-4" strokeWidth={1.5} />
+            </button>
+            {tierPosition && (
+              <span className="hidden px-1 font-mono text-[11px] tabular-nums text-ink-3 md:inline">
+                {tierPosition.index}/{tierPosition.total}
+              </span>
+            )}
+            <button
+              onClick={onNextQuestion}
+              disabled={!hasNext}
+              title="Next question (Ctrl/Cmd + Right)"
+              aria-label="Next question"
+              className="grid size-7 place-items-center rounded-md border border-line text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="size-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+
         {totalSolved > 0 && (
-          <span className="hidden font-mono text-[11px] text-ink-3 md:inline">
+          <span className="hidden font-mono text-xs tabular-nums text-ink-3 xl:inline">
             {totalSolved} solved
           </span>
         )}
       </div>
 
-      {/* Right: run/submit (mobile), hint, shortcuts, theme, avatar */}
-      <div className="flex shrink-0 items-center gap-1.5">
-        <div className="flex items-center gap-1.5 lg:hidden">
+      {/* Right: actions + utilities */}
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-2 lg:hidden">
           <RunSubmitButtons
             onRun={onRun}
             onSubmit={onSubmit}
@@ -106,18 +158,22 @@ export default function AppHeader({
 
         <button
           onClick={onShowShortcuts}
-          className="hidden size-8 place-items-center rounded-[9px] border border-line bg-surface text-ink-2 hover:text-ink sm:grid"
+          className="hidden size-8 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink sm:grid"
           aria-label="Keyboard shortcuts"
         >
-          <Keyboard className="size-4" />
+          <Keyboard className="size-4" strokeWidth={1.5} />
         </button>
 
         <button
           onClick={onToggleTheme}
           aria-label="Toggle theme"
-          className="grid size-8 place-items-center rounded-[9px] border border-line bg-surface text-ink-2 hover:text-ink"
+          className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
         >
-          {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          {isDark ? (
+            <Sun className="size-4" strokeWidth={1.5} />
+          ) : (
+            <Moon className="size-4" strokeWidth={1.5} />
+          )}
         </button>
 
         <UserMenu user={user} />

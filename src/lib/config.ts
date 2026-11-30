@@ -26,7 +26,7 @@ export const TIER_SHORT_LABELS: Record<string, string> = {
   expert: 'Expert',
 };
 
-/** Plain-text language labels (no emoji) for metadata, hints, headings. */
+/** Plain-text language labels for metadata, hints, headings. */
 export const LANG_LABEL: Record<string, string> = {
   python: 'Python',
   javascript: 'JavaScript',
@@ -35,16 +35,16 @@ export const LANG_LABEL: Record<string, string> = {
 
 export const TIER_ORDER = ['simple', 'intermediate', 'hard', 'expert'] as const;
 
-/** Short question-type labels used on badges (design spec). */
+/** Short question-type labels used on badges. */
 export const TYPE_SHORT_LABELS: Record<string, string> = {
-  write_the_code: 'write the code',
-  fill_in_the_blank: 'fill the blank',
-  output_prediction: 'predict output',
-  what_is_the_result: 'predict output',
-  spot_the_bug: 'spot the bug',
+  write_the_code: 'Write code',
+  fill_in_the_blank: 'Fill blank',
+  output_prediction: 'Predict output',
+  what_is_the_result: 'Predict output',
+  spot_the_bug: 'Spot the bug',
 };
 
-/** Tier accent color CSS variables (design: green/blue/copper/red ladder). */
+/** Tier accent color CSS variables. */
 export const TIER_COLOR_VAR: Record<string, string> = {
   simple: 'var(--green)',
   intermediate: 'var(--blue)',
@@ -52,9 +52,9 @@ export const TIER_COLOR_VAR: Record<string, string> = {
   expert: 'var(--red)',
 };
 
-/** Languages the nav knows about — `live: false` renders a disabled "· soon" pill. */
+/** Languages the nav knows about — `live: false` renders a muted "soon" indicator. */
 export const LANGUAGES = [
-  { slug: 'python', label: '🐍 Python', live: true },
+  { slug: 'python', label: 'Python', live: true },
   { slug: 'javascript', label: 'JavaScript', live: true },
   { slug: 'sql', label: 'SQL', live: true },
   { slug: 'c', label: 'C', live: false },

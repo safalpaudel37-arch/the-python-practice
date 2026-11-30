@@ -35,6 +35,7 @@ async function init() {
 // while allowing pure stdlib. Never imports `js`.
 function buildPreamble() {
   return `
+__name__ = "__main__"
 import sys as _sys
 import io as _io
 import builtins as _builtins
@@ -116,15 +117,21 @@ self.onmessage = async (e) => {
     "\nexcept _OutputLimitReached:\n" +
     "    _output_truncated = True\n" +
     "finally:\n" +
+    "    _result_stdout = _stdout_buf.getvalue()\n" +
+    "    _result_stderr = _stderr_buf.getvalue()\n" +
     "    _sys.stdout = _sys.__stdout__\n" +
     "    _sys.stderr = _sys.__stderr__\n" +
     "    _builtins.__import__ = _real_import\n";
 
+  const dictCtor = pyodide.globals.get("dict");
+  const globals = dictCtor();
+  dictCtor.destroy();
+
   try {
-    await pyodide.runPythonAsync(fullCode);
-    let stdout = truncate(pyodide.globals.get("_stdout_buf").getvalue());
-    const stderr = truncate(pyodide.globals.get("_stderr_buf").getvalue());
-    if (pyodide.globals.get("_output_truncated")) {
+    await pyodide.runPythonAsync(fullCode, { globals });
+    let stdout = truncate(String(globals.get("_result_stdout") ?? ""));
+    const stderr = truncate(String(globals.get("_result_stderr") ?? ""));
+    if (globals.get("_output_truncated")) {
       stdout += "[Execution stopped: output limit of 100 lines reached]";
     }
     self.postMessage({ type: "result", stdout, stderr });
@@ -134,6 +141,8 @@ self.onmessage = async (e) => {
     const match = msg.match(/PythonError:\s*([\s\S]*)/);
     if (match) msg = match[1].trim();
     self.postMessage({ type: "error", message: msg });
+  } finally {
+    globals.destroy();
   }
 };
 

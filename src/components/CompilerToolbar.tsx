@@ -1,5 +1,6 @@
 'use client';
 
+import { RotateCcw } from 'lucide-react';
 import HintButton from '@/components/solution/HintButton';
 import { RunSubmitButtons } from '@/components/RunSubmitButtons';
 import type { Question } from '@/lib/types';
@@ -17,6 +18,7 @@ interface Props {
   bridgeReady: boolean;
   onRun: () => void;
   onSubmit: () => void;
+  onReset?: () => void;
   canSubmit: boolean;
   hideRun?: boolean;
   hintProps?: HintProps;
@@ -29,6 +31,7 @@ export default function CompilerToolbar({
   bridgeReady,
   onRun,
   onSubmit,
+  onReset,
   canSubmit,
   hideRun = false,
   hintProps,
@@ -41,32 +44,47 @@ export default function CompilerToolbar({
     language === 'sql' ? 'query.sql' : language === 'javascript' ? 'main.js' : 'main.py';
   const loadingLabel =
     language === 'sql'
-      ? 'Loading SQL…'
+      ? 'Loading SQL'
       : language === 'javascript'
-        ? 'Loading JavaScript…'
-        : 'Loading Python…';
+        ? 'Loading JavaScript'
+        : 'Loading Python';
 
   return (
-    <div className="hidden shrink-0 items-center justify-between border-b border-line bg-surface px-4 py-2 lg:flex">
-      <div className="flex items-center gap-2.5">
-        <span className="flex gap-1.5">
-          <span className="size-[9px] rounded-full bg-[#ff5f57]" />
-          <span className="size-[9px] rounded-full bg-[#febc2e]" />
-          <span className="size-[9px] rounded-full bg-[#28c840]" />
-        </span>
-        <span className="font-mono text-[12px] text-ink-3">{filename}</span>
+    <div className="hidden h-11 shrink-0 items-center justify-between border-b border-line bg-surface px-4 lg:flex">
+      <div className="flex items-center gap-3">
+        <span className="font-mono text-xs text-ink-2">{filename}</span>
         {isLoading && !isRunning && (
-          <span className="animate-pulse font-mono text-[11px] text-ink-3">{loadingLabel}</span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
+            <span className="size-1.5 rounded-full bg-ink-3" />
+            {loadingLabel}
+          </span>
         )}
         {bridgeReady && !isRunning && (
-          <span className="font-mono text-[11px] text-green">● ready</span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
+            <span className="size-1.5 rounded-full bg-green" />
+            ready
+          </span>
         )}
         {isRunning && (
-          <span className="animate-pulse font-mono text-[11px] text-copper">● running…</span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-copper">
+            <span className="size-1.5 rounded-full bg-copper" />
+            running
+          </span>
         )}
       </div>
 
       <div className="flex items-center gap-2">
+        {onReset && !hideRun && (
+          <button
+            onClick={onReset}
+            title="Reset editor"
+            aria-label="Reset editor"
+            className="grid size-8 place-items-center rounded-lg border border-line text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+          >
+            <RotateCcw className="size-3.5" strokeWidth={1.5} />
+          </button>
+        )}
+
         <RunSubmitButtons
           onRun={onRun}
           onSubmit={onSubmit}
@@ -76,7 +94,7 @@ export default function CompilerToolbar({
           hideRun={hideRun}
         />
 
-        <span className="mx-1 h-5 w-px bg-line" />
+        <span className="mx-1 h-4 w-px bg-line" />
 
         <HintButton
           question={hintProps?.question ?? question ?? undefined}

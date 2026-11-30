@@ -10,28 +10,28 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="flex min-h-[100dvh] bg-background text-foreground">
       {/* Sidebar */}
-      <aside className="sticky top-0 hidden h-[100dvh] w-[210px] shrink-0 flex-col bg-code-bg p-4 md:flex">
+      <aside className="sticky top-0 hidden h-[100dvh] w-[240px] shrink-0 flex-col border-r border-line bg-code-bg p-4 md:flex">
         <Link href="/" className="px-1">
           <Logo dark />
         </Link>
-        <p className="mt-7 px-2 font-mono text-[10px] font-semibold tracking-[.2em] text-white/40">
-          ADMIN
+        <p className="mt-6 px-2 text-xs font-medium text-white/40">
+          Admin
         </p>
         <AdminNav />
         <div className="flex-1" />
         <form action={signOutAction}>
           <button
             type="submit"
-            className="w-full rounded-lg px-3 py-2 text-left text-[13.5px] text-[rgba(241,236,223,.62)] hover:text-white"
+            className="w-full rounded-lg px-3 py-2 text-left text-[13.5px] text-white/60 transition-colors duration-150 hover:text-white"
           >
             ← Back to app
           </button>
         </form>
         <div className="mt-3 flex items-center gap-2.5 border-t border-white/10 px-2 pt-4">
-          <span className="grid size-[26px] shrink-0 place-items-center rounded-full bg-copper text-[12px] font-semibold text-white">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-copper text-xs font-medium text-white">
             {admin.handle.charAt(0).toUpperCase()}
           </span>
-          <span className="truncate font-mono text-[11px] text-white/50">{admin.email}</span>
+          <span className="truncate font-mono text-[11px] text-white/55">{admin.email}</span>
         </div>
       </aside>
 
@@ -45,7 +45,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </button>
           </form>
         </div>
-        <main className="flex-1 overflow-auto p-5 md:p-8">{children}</main>
+        <main className="flex-1 overflow-auto p-6 md:p-8">{children}</main>
       </div>
     </div>
   )
